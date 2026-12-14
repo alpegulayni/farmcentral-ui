@@ -1,7 +1,7 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
 export type LivestockStatus = 'Active' | 'Sold' | 'Deceased' | 'Transferred';
-export type LivestockType = 'Cattle' | 'Goat' | 'Pig' | 'Poultry' | 'Fish' | 'Sheep' | 'Horse' | 'Other';
+export type LivestockType = 'Cow' | 'Duck' | 'Pig' | 'Chicken' | 'Goat';
 
 export interface Livestock {
   id: string;
@@ -81,4 +81,4 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockQuery, useCreateLivestockMutation, useUploadLivestockPhotoMutation } = farmCentralApi;
+export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUploadLivestockPhotoMutation } = farmCentralApi;
