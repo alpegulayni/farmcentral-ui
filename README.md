@@ -10,10 +10,10 @@ React + TypeScript + Vite frontend for the FarmCentral API.
 
 ## API environments
 
-| Environment | Command | API URL |
-|---|---|---|
-| Local (default) | `npm run dev` | `http://localhost:5000` |
-| Shared dev | `npm run dev:dev` | `http://ec2-3-106-192-120.ap-southeast-2.compute.amazonaws.com:5000` |
+| Environment | Command | Environment file | API URL |
+|---|---|---|---|
+| Local | `npm run dev` | `.env.local` | `http://localhost:5000` |
+| Shared dev | `npm run dev:dev` | `.env.dev` | EC2 development API |
 
 ### Run locally
 
@@ -24,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Vite automatically loads `.env.development`, so local development connects to `http://localhost:5000` without copying an environment file.
+The local command uses `.env.local` automatically. No manual environment-file copying or switching is needed.
 
 ### Run against the shared dev API
 
@@ -32,7 +32,7 @@ Vite automatically loads `.env.development`, so local development connects to `h
 npm run dev:dev
 ```
 
-To create a build configured for the shared dev API:
+To build for the shared dev API:
 
 ```bash
 npm run build:dev
