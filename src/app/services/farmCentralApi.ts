@@ -28,6 +28,18 @@ export interface PagedResult<T> {
   totalPages: number;
 }
 
+export interface UpdateLivestockRequest {
+  name: string;
+  gender: 'Male' | 'Female' | 'Unknown';
+  breed?: string;
+  birthDate?: string;
+  dateAcquired?: string;
+  acquisitionCost?: number;
+  currentWeight?: number;
+  status: LivestockStatus;
+  notes?: string;
+}
+
 export interface CreateLivestockRequest {
   tagNumber: string;
   name: string;
@@ -65,6 +77,10 @@ export const farmCentralApi = createApi({
       },
       invalidatesTags: [{ type: 'Livestock', id: 'LIST' }],
     }),
+    updateLivestock: builder.mutation<Livestock, { id: string; body: UpdateLivestockRequest }>({
+      query: ({ id, body }) => ({ url: '/api/v1/livestock/' + id, method: 'PUT', body }),
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Livestock', id }, { type: 'Livestock', id: 'LIST' }],
+    }),
     createLivestock: builder.mutation<Livestock, CreateLivestockRequest>({
       query: (body) => {
         const formData = new FormData();
@@ -81,4 +97,4 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUploadLivestockPhotoMutation } = farmCentralApi;
+export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation } = farmCentralApi;

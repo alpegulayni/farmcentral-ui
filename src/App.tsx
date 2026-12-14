@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
-import { useGetLivestockQuery, type Livestock, type CreateLivestockRequest, useCreateLivestockMutation, useUploadLivestockPhotoMutation, useLazyGetLivestockQuery } from './app/services/farmCentralApi';
+import { useGetLivestockQuery, type Livestock, type CreateLivestockRequest, useCreateLivestockMutation, useUploadLivestockPhotoMutation, useLazyGetLivestockQuery, useUpdateLivestockMutation } from './app/services/farmCentralApi';
 
 const navItems = [
   { label: 'Overview', to: '/', icon: 'bi-grid-1x2' },
@@ -73,6 +73,7 @@ function LivestockPage() {
   const [status, setStatus] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [selectedAnimal, setSelectedAnimal] = useState<Livestock | null>(null);
+  const [editingAnimal, setEditingAnimal] = useState<Livestock | null>(null);
   const { data, isLoading, isFetching, error, refetch } = useGetLivestockQuery({ search: search || undefined, type: type || undefined, status: status || undefined, page: 1, pageSize: 50 });
   const rows = data?.items ?? [];
   return <>
@@ -84,7 +85,8 @@ function LivestockPage() {
       <div className="table-footer"><span>Showing {rows.length} of {data?.totalCount ?? 0} records</span><span>Page {data?.page ?? 1} of {data?.totalPages ?? 1}</span></div>
     </section>
     {showForm && <LivestockForm onClose={() => setShowForm(false)} />}
-    {selectedAnimal && <LivestockDetails animal={selectedAnimal} onClose={() => setSelectedAnimal(null)} />}
+    {selectedAnimal && <LivestockDetails animal={selectedAnimal} onClose={() => setSelectedAnimal(null)} onEdit={() => { setEditingAnimal(selectedAnimal); setSelectedAnimal(null); }} />}
+    {editingAnimal && <LivestockEditForm animal={editingAnimal} onClose={() => setEditingAnimal(null)} />}
   </>;
 }
 
@@ -132,7 +134,7 @@ function LivestockForm({ onClose }: { onClose: () => void }) {
 }
 
 
-function LivestockDetails({ animal, onClose }: { animal: Livestock; onClose: () => void }) {
+function LivestockDetails({ animal, onClose, onEdit }: { animal: Livestock; onClose: () => void; onEdit: () => void }) {
   const [uploadPhoto, { isLoading, error }] = useUploadLivestockPhotoMutation();
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
@@ -158,7 +160,67 @@ function LivestockDetails({ animal, onClose }: { animal: Livestock; onClose: () 
           {error && <div className="col-12"><div className="alert alert-danger mb-0">Photo upload failed. Check the API and S3 configuration.</div></div>}
         </div>
       </div>
-      <div className="form-dialog-footer"><button className="btn btn-light border" onClick={onClose}>Close</button><button className="btn btn-success" disabled={!photoFile || isLoading} onClick={savePhoto}>{isLoading ? 'Uploading...' : 'Save photo'}</button></div>
+      <div className="form-dialog-footer"><button className="btn btn-light border" onClick={onClose}>Close</button><button className="btn btn-outline-success" onClick={onEdit}><i className="bi bi-pencil me-2" />Edit profile</button><button className="btn btn-success" disabled={!photoFile || isLoading} onClick={savePhoto}>{isLoading ? 'Uploading...' : 'Save photo'}</button></div>
+    </div>
+  </div>;
+}
+
+
+function LivestockEditForm({ animal, onClose }: { animal: Livestock; onClose: () => void }) {
+  const [updateLivestock, { isLoading, error }] = useUpdateLivestockMutation();
+  const [form, setForm] = useState({
+    name: animal.name,
+    gender: animal.gender,
+    breed: animal.breed ?? '',
+    birthDate: animal.birthDate?.slice(0, 10) ?? '',
+    dateAcquired: animal.dateAcquired?.slice(0, 10) ?? '',
+    acquisitionCost: animal.acquisitionCost?.toString() ?? '',
+    currentWeight: animal.currentWeight?.toString() ?? '',
+    status: animal.status,
+    notes: animal.notes ?? '',
+  });
+  const update = (key: keyof typeof form, value: string) => setForm((old) => ({ ...old, [key]: value }));
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await updateLivestock({
+        id: animal.id,
+        body: {
+          name: form.name.trim(),
+          gender: form.gender as Livestock['gender'],
+          breed: form.breed.trim() || undefined,
+          birthDate: form.birthDate || undefined,
+          dateAcquired: form.dateAcquired || undefined,
+          acquisitionCost: form.acquisitionCost === '' ? undefined : Number(form.acquisitionCost),
+          currentWeight: form.currentWeight === '' ? undefined : Number(form.currentWeight),
+          status: form.status as Livestock['status'],
+          notes: form.notes.trim() || undefined,
+        },
+      }).unwrap();
+      onClose();
+    } catch { /* The form displays the API error. */ }
+  };
+  return <div className="modal-backdrop-custom" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="form-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-livestock-title">
+      <div className="form-dialog-header"><div><div className="eyebrow">UPDATE FARM RECORD</div><h2 id="edit-livestock-title">Edit {animal.name}</h2></div><button className="btn icon-button" onClick={onClose} aria-label="Close"><i className="bi bi-x-lg" /></button></div>
+      <form onSubmit={submit}>
+        <div className="form-dialog-body">
+          <div className="alert alert-light border py-2"><strong>{animal.tagNumber}</strong><span className="text-secondary ms-2">Tag number and livestock type cannot be changed.</span></div>
+          {error && <div className="alert alert-danger">Unable to update this livestock record. Check the API response and try again.</div>}
+          <div className="row g-3">
+            <div className="col-12 col-md-6"><label className="form-label">Animal name *</label><input className="form-control" required value={form.name} onChange={(e) => update('name', e.target.value)} /></div>
+            <div className="col-12 col-md-6"><label className="form-label">Gender *</label><select className="form-select" value={form.gender} onChange={(e) => update('gender', e.target.value)}>{['Unknown','Male','Female'].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div className="col-12 col-md-6"><label className="form-label">Breed</label><input className="form-control" value={form.breed} onChange={(e) => update('breed', e.target.value)} /></div>
+            <div className="col-12 col-md-6"><label className="form-label">Current weight (kg)</label><input className="form-control" type="number" min="0.01" step="0.01" value={form.currentWeight} onChange={(e) => update('currentWeight', e.target.value)} /></div>
+            <div className="col-12 col-md-6"><label className="form-label">Date of birth</label><input className="form-control" type="date" value={form.birthDate} onChange={(e) => update('birthDate', e.target.value)} /></div>
+            <div className="col-12 col-md-6"><label className="form-label">Date acquired</label><input className="form-control" type="date" value={form.dateAcquired} onChange={(e) => update('dateAcquired', e.target.value)} /></div>
+            <div className="col-12 col-md-6"><label className="form-label">Acquisition cost (₱)</label><input className="form-control" type="number" min="0" step="0.01" value={form.acquisitionCost} onChange={(e) => update('acquisitionCost', e.target.value)} /></div>
+            <div className="col-12 col-md-6"><label className="form-label">Status</label><select className="form-select" value={form.status} onChange={(e) => update('status', e.target.value)}>{['Active','Sold','Deceased','Transferred'].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div className="col-12"><label className="form-label">Notes</label><textarea className="form-control" rows={3} value={form.notes} onChange={(e) => update('notes', e.target.value)} /></div>
+          </div>
+        </div>
+        <div className="form-dialog-footer"><button type="button" className="btn btn-light border" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-success" disabled={isLoading || !form.name.trim()}>{isLoading ? 'Saving...' : 'Save changes'}</button></div>
+      </form>
     </div>
   </div>;
 }
