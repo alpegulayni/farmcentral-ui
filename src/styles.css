@@ -12,3 +12,12 @@
 .livestock-detail-photo-empty i{font-size:30px}
 .livestock-detail-dialog .form-dialog-body small{display:block;color:#8493a8;font-size:10px;margin-bottom:4px}
 .livestock-detail-dialog .form-dialog-body strong{display:block;color:#e5edf6;font-size:12px}
+
+
+/* Consistent, dark-theme-friendly livestock row action buttons. */
+.livestock-row-action{width:34px;height:32px;padding:0;display:inline-grid;place-items:center;border-radius:6px;background:transparent;font-size:13px;line-height:1;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.livestock-row-action-view{color:#aebdce;border:1px solid #43546a}
+.livestock-row-action-view:hover,.livestock-row-action-view:focus-visible{color:#edf4fb;background:#2a3a50;border-color:#71849d}
+.livestock-row-action-edit{color:#65d7a2;border:1px solid #247b59}
+.livestock-row-action-edit:hover,.livestock-row-action-edit:focus-visible{color:#a0edc7;background:#173e32;border-color:#36a875}
+.livestock-row-action:focus-visible{outline:2px solid #69d9a5;outline-offset:2px}
