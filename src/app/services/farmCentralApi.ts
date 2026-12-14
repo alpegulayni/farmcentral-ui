@@ -1,0 +1,64 @@
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+
+export type LivestockStatus = 'Active' | 'Sold' | 'Deceased' | 'Transferred';
+export type LivestockType = 'Cattle' | 'Goat' | 'Pig' | 'Poultry' | 'Fish' | 'Sheep' | 'Horse' | 'Other';
+
+export interface Livestock {
+  id: string;
+  displayNumber: number;
+  tagNumber: string;
+  name: string;
+  type: LivestockType;
+  gender: 'Male' | 'Female' | 'Unknown';
+  breed?: string | null;
+  birthDate?: string | null;
+  dateAcquired?: string | null;
+  acquisitionCost?: number | null;
+  currentWeight?: number | null;
+  status: LivestockStatus;
+  notes?: string | null;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface CreateLivestockRequest {
+  tagNumber: string;
+  name: string;
+  type: LivestockType;
+  gender: 'Male' | 'Female' | 'Unknown';
+  breed?: string;
+  birthDate?: string;
+  dateAcquired?: string;
+  acquisitionCost?: number;
+  currentWeight?: number;
+  status?: LivestockStatus;
+  notes?: string;
+}
+
+const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+
+export const farmCentralApi = createApi({
+  reducerPath: 'farmCentralApi',
+  baseQuery: fetchBaseQuery({ baseUrl: baseUrl.replace(/\/$/, '') }),
+  tagTypes: ['Livestock'],
+  endpoints: (builder) => ({
+    getLivestock: builder.query<PagedResult<Livestock>, { search?: string; type?: string; status?: string; page?: number; pageSize?: number }>({
+      query: (params) => ({ url: '/api/v1/livestock', params }),
+      providesTags: (result) => result
+        ? [...result.items.map(({ id }) => ({ type: 'Livestock' as const, id })), { type: 'Livestock', id: 'LIST' }]
+        : [{ type: 'Livestock', id: 'LIST' }],
+    }),
+    createLivestock: builder.mutation<Livestock, CreateLivestockRequest>({
+      query: (body) => ({ url: '/api/v1/livestock', method: 'POST', body }),
+      invalidatesTags: [{ type: 'Livestock', id: 'LIST' }],
+    }),
+  }),
+});
+
+export const { useGetLivestockQuery, useCreateLivestockMutation } = farmCentralApi;

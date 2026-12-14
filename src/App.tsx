@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { NavLink, Route, Routes } from 'react-router-dom';
+import { useGetLivestockQuery, type Livestock, type CreateLivestockRequest, useCreateLivestockMutation } from './app/services/farmCentralApi';
+
+const navItems = [
+  { label: 'Overview', to: '/', icon: 'bi-grid-1x2' },
+  { label: 'Livestock', to: '/livestock', icon: 'bi-clipboard2-pulse' },
+  { label: 'Feeding', to: '/feeding', icon: 'bi-basket2' },
+  { label: 'Health records', to: '/health', icon: 'bi-heart-pulse' },
+  { label: 'Expenses', to: '/expenses', icon: 'bi-wallet2' },
+  { label: 'Reports', to: '/reports', icon: 'bi-bar-chart' },
+];
+
+function App() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
+        <div className="brand-lockup">
+          <div className="brand-mark"><i className="bi bi-leaf-fill" /></div>
+          <div><div className="brand-name">FarmCentral</div><div className="brand-caption">FARM MANAGEMENT</div></div>
+        </div>
+        <div className="sidebar-label">WORKSPACE</div>
+        <nav className="nav flex-column gap-1">
+          {navItems.map((item) => <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setSidebarOpen(false)} className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}><i className={`bi ${item.icon}`} /><span>{item.label}</span>{item.label === 'Livestock' && <span className="nav-chevron">›</span>}</NavLink>)}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="farm-card"><div className="farm-avatar">FC</div><div><strong>My Farm</strong><small>Farm workspace</small></div><i className="bi bi-chevron-expand ms-auto" /></div>
+          <div className="sidebar-link"><i className="bi bi-gear" /><span>Settings</span></div>
+        </div>
+      </aside>
+      <div className="main-panel">
+        <header className="topbar">
+          <button className="btn icon-button d-lg-none" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Toggle navigation"><i className="bi bi-list" /></button>
+          <div className="breadcrumb-text">Workspace <i className="bi bi-chevron-right" /> <strong>Farm overview</strong></div>
+          <div className="topbar-actions"><button className="btn icon-button" aria-label="Notifications"><i className="bi bi-bell" /><span className="notification-dot" /></button><div className="user-avatar">AG</div><div className="user-meta"><strong>Farm Admin</strong><small>Administrator</small></div><i className="bi bi-chevron-down user-chevron" /></div>
+        </header>
+        <main className="page-content"><Routes><Route path="/" element={<Dashboard />} /><Route path="/livestock" element={<LivestockPage />} /><Route path="*" element={<ComingSoon />} /></Routes></main>
+        <footer className="app-footer"><span>© {new Date().getFullYear()} FarmCentral</span><span>Farm operations, made clearer.</span></footer>
+      </div>
+      {sidebarOpen && <button className="sidebar-backdrop d-lg-none" onClick={() => setSidebarOpen(false)} aria-label="Close navigation" />}
+    </div>
+  );
+}
+
+function PageHeading({ eyebrow, title, subtitle, action }: { eyebrow: string; title: string; subtitle: string; action?: React.ReactNode }) {
+  return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{subtitle}</p></div>{action}</div>;
+}
+
+function Dashboard() {
+  const { data, isLoading } = useGetLivestockQuery({ page: 1, pageSize: 5 });
+  const total = data?.totalCount ?? 0;
+  const active = data?.items.filter((x) => x.status === 'Active').length ?? 0;
+  const stats = [
+    { label: 'Total livestock', value: isLoading ? '—' : total.toLocaleString(), icon: 'bi-clipboard2-pulse', tone: 'green', change: 'Registered records' },
+    { label: 'Active in this page', value: isLoading ? '—' : active.toLocaleString(), icon: 'bi-heart-pulse', tone: 'blue', change: 'Current page sample' },
+    { label: 'Pending activities', value: '—', icon: 'bi-calendar2-check', tone: 'amber', change: 'Coming soon' },
+    { label: 'Monthly expenses', value: '—', icon: 'bi-wallet2', tone: 'purple', change: 'Coming soon' },
+  ];
+  return <>
+    <PageHeading eyebrow="MONDAY, FARM OVERVIEW" title="Good day, welcome back." subtitle="Here’s what’s happening across your farm today." action={<button className="btn btn-success" onClick={() => window.location.assign('/livestock')}><i className="bi bi-plus-lg me-2" />Add livestock</button>} />
+    <div className="row g-3 mb-4">{stats.map((s) => <div className="col-12 col-sm-6 col-xl-3" key={s.label}><div className="stat-card"><div className="d-flex justify-content-between align-items-start"><span className="stat-label">{s.label}</span><span className={`stat-icon ${s.tone}`}><i className={`bi ${s.icon}`} /></span></div><div className="stat-value">{s.value}</div><div className="stat-foot">{s.change}</div></div></div>)}</div>
+    <div className="row g-3">
+      <div className="col-12 col-xl-8"><section className="content-card h-100"><div className="card-heading"><div><h2>Livestock snapshot</h2><p>Your latest registered animals</p></div><NavLink to="/livestock" className="text-link">View all <i className="bi bi-arrow-right" /></NavLink></div><LivestockTable rows={data?.items ?? []} compact /></section></div>
+      <div className="col-12 col-xl-4"><section className="content-card h-100"><div className="card-heading"><div><h2>Quick actions</h2><p>Common farm tasks</p></div></div><div className="quick-actions"><NavLink to="/livestock" className="quick-action"><span className="quick-icon green"><i className="bi bi-plus-circle" /></span><span><strong>Register livestock</strong><small>Add an animal to your records</small></span><i className="bi bi-chevron-right ms-auto" /></NavLink><NavLink to="/feeding" className="quick-action"><span className="quick-icon blue"><i className="bi bi-basket" /></span><span><strong>Feeding records</strong><small>Track daily feeding activities</small></span><i className="bi bi-chevron-right ms-auto" /></NavLink><NavLink to="/health" className="quick-action"><span className="quick-icon amber"><i className="bi bi-heart-pulse" /></span><span><strong>Health records</strong><small>Monitor animal health</small></span><i className="bi bi-chevron-right ms-auto" /></NavLink></div></section></div>
+    </div>
+  </>;
+}
+
+function LivestockPage() {
+  const [search, setSearch] = useState('');
+  const [type, setType] = useState('');
+  const [status, setStatus] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const { data, isLoading, isFetching, error, refetch } = useGetLivestockQuery({ search: search || undefined, type: type || undefined, status: status || undefined, page: 1, pageSize: 50 });
+  const rows = data?.items ?? [];
+  return <>
+    <PageHeading eyebrow="FARM RECORDS" title="Livestock" subtitle="Manage animal profiles, identification, and current status." action={<button className="btn btn-success" onClick={() => setShowForm(true)}><i className="bi bi-plus-lg me-2" />Register livestock</button>} />
+    <section className="content-card">
+      <div className="toolbar"><div className="search-box"><i className="bi bi-search" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or tag number..." aria-label="Search livestock" /></div><select className="form-select filter-select" value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by type"><option value="">All types</option>{['Cattle','Goat','Pig','Poultry','Fish','Sheep','Horse','Other'].map((x) => <option key={x}>{x}</option>)}</select><select className="form-select filter-select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status"><option value="">All statuses</option>{['Active','Sold','Deceased','Transferred'].map((x) => <option key={x}>{x}</option>)}</select><button className="btn btn-light border refresh-button" onClick={() => refetch()} aria-label="Refresh livestock"><i className={`bi bi-arrow-clockwise ${isFetching ? 'spin' : ''}`} /></button></div>
+      {error && <div className="alert alert-warning m-3">Could not load livestock from the API. Check the API URL and CORS configuration, then try again. <button className="btn btn-sm btn-outline-dark ms-2" onClick={() => refetch()}>Retry</button></div>}
+      {isLoading ? <div className="empty-state"><div className="spinner-border spinner-border-sm text-success" /> <span>Loading livestock...</span></div> : <LivestockTable rows={rows} />}
+      <div className="table-footer"><span>Showing {rows.length} of {data?.totalCount ?? 0} records</span><span>Page {data?.page ?? 1} of {data?.totalPages ?? 1}</span></div>
+    </section>
+    {showForm && <LivestockForm onClose={() => setShowForm(false)} />}
+  </>;
+}
+
+function LivestockTable({ rows, compact = false }: { rows: Livestock[]; compact?: boolean }) {
+  if (!rows.length) return <div className="empty-state"><div className="empty-icon"><i className="bi bi-inbox" /></div><strong>No livestock records yet</strong><span>Registered animals will appear here.</span></div>;
+  return <div className="table-responsive"><table className="table livestock-table align-middle mb-0"><thead><tr><th>DISPLAY NO.</th><th>ANIMAL</th><th>TYPE</th><th>BREED</th><th>GENDER</th><th>WEIGHT</th><th>STATUS</th></tr></thead><tbody>{rows.slice(0, compact ? 5 : undefined).map((x) => <tr key={x.id}><td><span className="display-number">#{String(x.displayNumber).padStart(4, '0')}</span></td><td><div className="animal-cell"><span className="animal-avatar"><i className={`bi ${x.type === 'Cattle' ? 'bi-emoji-smile' : 'bi-activity'}`} /></span><span><strong>{x.name}</strong><small>{x.tagNumber}</small></span></div></td><td>{x.type}</td><td>{x.breed || '—'}</td><td>{x.gender}</td><td>{x.currentWeight != null ? `${x.currentWeight.toLocaleString()} kg` : '—'}</td><td><span className={`status-pill ${x.status.toLowerCase()}`}>{x.status}</span></td></tr>)}</tbody></table></div>;
+}
+
+function LivestockForm({ onClose }: { onClose: () => void }) {
+  const [createLivestock, { isLoading, error }] = useCreateLivestockMutation();
+  const [form, setForm] = useState<CreateLivestockRequest>({ tagNumber: '', name: '', type: 'Cattle', gender: 'Unknown', status: 'Active' });
+  const update = <K extends keyof CreateLivestockRequest>(key: K, value: CreateLivestockRequest[K]) => setForm((old) => ({ ...old, [key]: value }));
+  const submit = async (e: React.FormEvent) => { e.preventDefault(); try { await createLivestock(form).unwrap(); onClose(); } catch { /* Error is shown in the form. */ } };
+  return <div className="modal-backdrop-custom" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}><div className="form-dialog" role="dialog" aria-modal="true" aria-labelledby="register-title"><div className="form-dialog-header"><div><div className="eyebrow">NEW FARM RECORD</div><h2 id="register-title">Register livestock</h2></div><button className="btn icon-button" onClick={onClose} aria-label="Close"><i className="bi bi-x-lg" /></button></div><form onSubmit={submit}><div className="form-dialog-body">{error && <div className="alert alert-danger">Unable to save this record. Verify the required fields and API connection.</div>}<div className="row g-3"><div className="col-12 col-md-6"><label className="form-label">Tag number *</label><input className="form-control" required value={form.tagNumber} onChange={(e) => update('tagNumber', e.target.value)} placeholder="e.g. COW-001" /></div><div className="col-12 col-md-6"><label className="form-label">Animal name *</label><input className="form-control" required value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="e.g. Bessie" /></div><div className="col-12 col-md-6"><label className="form-label">Type *</label><select className="form-select" value={form.type} onChange={(e) => update('type', e.target.value as CreateLivestockRequest['type'])}>{['Cattle','Goat','Pig','Poultry','Fish','Sheep','Horse','Other'].map((x) => <option key={x}>{x}</option>)}</select></div><div className="col-12 col-md-6"><label className="form-label">Gender *</label><select className="form-select" value={form.gender} onChange={(e) => update('gender', e.target.value as CreateLivestockRequest['gender'])}>{['Unknown','Male','Female'].map((x) => <option key={x}>{x}</option>)}</select></div><div className="col-12 col-md-6"><label className="form-label">Breed</label><input className="form-control" value={form.breed ?? ''} onChange={(e) => update('breed', e.target.value)} placeholder="e.g. Angus" /></div><div className="col-12 col-md-6"><label className="form-label">Current weight (kg)</label><input className="form-control" type="number" min="0.01" step="0.01" value={form.currentWeight ?? ''} onChange={(e) => update('currentWeight', e.target.value === '' ? undefined : Number(e.target.value))} /></div><div className="col-12 col-md-6"><label className="form-label">Date of birth</label><input className="form-control" type="date" value={form.birthDate ?? ''} onChange={(e) => update('birthDate', e.target.value)} /></div><div className="col-12 col-md-6"><label className="form-label">Date acquired</label><input className="form-control" type="date" value={form.dateAcquired ?? ''} onChange={(e) => update('dateAcquired', e.target.value)} /></div><div className="col-12 col-md-6"><label className="form-label">Acquisition cost (₱)</label><input className="form-control" type="number" min="0" step="0.01" value={form.acquisitionCost ?? ''} onChange={(e) => update('acquisitionCost', e.target.value === '' ? undefined : Number(e.target.value))} /></div><div className="col-12 col-md-6"><label className="form-label">Status</label><select className="form-select" value={form.status} onChange={(e) => update('status', e.target.value as NonNullable<CreateLivestockRequest['status']>)}>{['Active','Sold','Deceased','Transferred'].map((x) => <option key={x}>{x}</option>)}</select></div><div className="col-12"><label className="form-label">Notes</label><textarea className="form-control" rows={2} value={form.notes ?? ''} onChange={(e) => update('notes', e.target.value)} placeholder="Additional details..." /></div></div></div><div className="form-dialog-footer"><button type="button" className="btn btn-light border" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-success" disabled={isLoading}>{isLoading && <span className="spinner-border spinner-border-sm me-2" />}Save livestock</button></div></form></div></div>;
+}
+
+function ComingSoon() { return <><PageHeading eyebrow="WORKSPACE" title="Coming soon" subtitle="This module is part of the FarmCentral roadmap." /><section className="content-card empty-state"><div className="empty-icon"><i className="bi bi-tools" /></div><strong>We’re preparing this module</strong><span>Livestock management is available now. More farm operations will be added next.</span></section></>; }
+
+export default App;
