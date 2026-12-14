@@ -21,3 +21,41 @@
 .livestock-row-action-edit{color:#65d7a2;border:1px solid #247b59}
 .livestock-row-action-edit:hover,.livestock-row-action-edit:focus-visible{color:#a0edc7;background:#173e32;border-color:#36a875}
 .livestock-row-action:focus-visible{outline:2px solid #69d9a5;outline-offset:2px}
+
+.health-records-panel{padding:20px}
+.health-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.health-animal-select{min-width:280px;height:40px}
+.health-animal-summary{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:#152235}
+.health-animal-icon{width:34px;height:34px;border-radius:8px;background:#173e32;color:#65d7a2;display:grid;place-items:center}
+.health-animal-summary strong,.health-animal-summary small{display:block}
+.health-animal-summary strong{font-size:12px}
+.health-animal-summary small{font-size:10px;color:var(--muted);margin-top:2px}
+.health-summary-cards{margin:18px 0 22px}
+.health-summary-card{display:flex;align-items:center;gap:11px;padding:14px;border:1px solid var(--border);background:#172437;border-radius:9px;min-height:72px}
+.health-summary-icon{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:15px}
+.health-summary-icon.green{background:#173e32;color:#65d7a2}
+.health-summary-icon.blue{background:#1d3852;color:#78b9ee}
+.health-summary-icon.amber{background:#453821;color:#edc178}
+.health-summary-card small,.health-summary-card strong{display:block}
+.health-summary-card small{font-size:10px;color:var(--muted)}
+.health-summary-card strong{font:700 15px Manrope,sans-serif;color:#edf2f8;margin-top:3px}
+.health-content-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:13px;border-bottom:1px solid var(--border)}
+.health-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.health-tabs button{border:1px solid transparent;border-radius:7px;background:transparent;color:#93a2b6;padding:9px 12px;font-size:11px;font-weight:600}
+.health-tabs button:hover{background:#223147;color:#dce6f1}
+.health-tabs button.active{background:#173e32;border-color:#286448;color:#75dcae}
+.health-list{padding-top:5px}
+.health-record-item{display:grid;grid-template-columns:115px minmax(0,1fr);gap:18px;padding:17px 4px;border-bottom:1px solid #2b394c}
+.health-record-item:last-child{border-bottom:0}
+.health-record-date strong,.health-record-date small{display:block}
+.health-record-date strong{font-size:11px;color:#dce6ef}
+.health-record-date small{font-size:10px;color:#8292a7;margin-top:3px}
+.health-record-main>div>strong{font-size:12px;color:#edf2f8}
+.health-record-main p{font-size:11px;color:#a9b6c6;margin:7px 0 0;line-height:1.5;white-space:pre-wrap}
+.health-record-main p b{color:#d6e0eb;font-weight:600}
+.health-status-pill{font-size:9px;font-weight:700;padding:4px 8px;border-radius:20px;background:#443821;color:#edc178}
+.health-status-pill.recovering{background:#1d3852;color:#8fc8f5}
+.health-status-pill.resolved,.health-status-pill.preventive{background:#173e32;color:#75dcae}
+.health-record-main .health-follow-up{color:#edc178}
+.health-record-main .health-record-notes{color:#8494a9;font-style:italic}
+@media(max-width:767.98px){.health-toolbar,.health-content-heading{align-items:stretch;flex-direction:column}.health-animal-select{min-width:0;width:100%}.health-content-heading>.btn{align-self:flex-start}.health-record-item{grid-template-columns:1fr;gap:7px}.health-record-date{display:flex;gap:8px;align-items:center}.health-record-date small{margin-top:0}.health-records-panel{padding:15px 12px}}
