@@ -22,6 +22,16 @@ export interface Livestock {
 
 export type HealthRecordStatus = 'Open' | 'Recovering' | 'Resolved';
 export type PreventiveTreatmentType = 'Vaccine' | 'Deworming' | 'Other';
+export type FeedingRecordType = 'Scheduled' | 'Completed';
+
+export interface FeedingRecord {
+  id: string; feedingDate: string; feedingTime: string; recordType: FeedingRecordType;
+  feedName: string; quantity: number; unit: string; caretaker?: string | null; notes?: string | null;
+}
+export interface CreateFeedingRecordRequest {
+  feedingDate: string; feedingTime: string; recordType: FeedingRecordType; feedName: string;
+  quantity: number; unit: string; caretaker?: string; notes?: string;
+}
 
 export interface LivestockHealthRecord {
   id: string;
@@ -115,7 +125,7 @@ const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 export const farmCentralApi = createApi({
   reducerPath: 'farmCentralApi',
   baseQuery: fetchBaseQuery({ baseUrl: baseUrl.replace(/\/$/, '') }),
-  tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment'],
+  tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment', 'FeedingRecord'],
   endpoints: (builder) => ({
     getLivestock: builder.query<PagedResult<Livestock>, { search?: string; type?: string; status?: string; page?: number; pageSize?: number }>({
       query: (params) => ({ url: '/api/v1/livestock', params }),
@@ -124,6 +134,14 @@ export const farmCentralApi = createApi({
         : [{ type: 'Livestock', id: 'LIST' }],
     }),
 
+    getFeedingRecords: builder.query<FeedingRecord[], string>({
+      query: (livestockId) => ({ url: `/api/v1/livestock/${livestockId}/feeding/records` }),
+      providesTags: (_result, _error, livestockId) => [{ type: 'FeedingRecord', id: livestockId }],
+    }),
+    createFeedingRecord: builder.mutation<FeedingRecord, { livestockId: string; body: CreateFeedingRecordRequest }>({
+      query: ({ livestockId, body }) => ({ url: `/api/v1/livestock/${livestockId}/feeding/records`, method: 'POST', body }),
+      invalidatesTags: (_result, _error, { livestockId }) => [{ type: 'FeedingRecord', id: livestockId }],
+    }),
     getHealthRecords: builder.query<LivestockHealthRecord[], string>({
       query: (livestockId) => ({ url: `/api/v1/livestock/${livestockId}/health/records` }),
       providesTags: (_result, _error, livestockId) => [{ type: 'HealthRecord', id: livestockId }],
@@ -168,4 +186,4 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation } = farmCentralApi;
+export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, useGetFeedingRecordsQuery, useCreateFeedingRecordMutation } = farmCentralApi;
