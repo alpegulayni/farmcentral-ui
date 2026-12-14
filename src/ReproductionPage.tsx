@@ -26,9 +26,9 @@ export default function ReproductionPage() {
   const [cycleMax,setCycleMax]=useState('24');
   const [maleId,setMaleId]=useState('');
   const [breedingDate,setBreedingDate]=useState(dateOnly());
-  const [method,setMethod]=useState('Natural');
+  const [method,setMethod]=useState<'Natural'|'ArtificialInsemination'>('Natural');
   const [expectedDate,setExpectedDate]=useState('');
-  const [pregnancyStatus,setPregnancyStatus]=useState('Pending');
+  const [pregnancyStatus,setPregnancyStatus]=useState<'Pending'|'Confirmed'|'Failed'|'Delivered'>('Pending');
   const [error,setError]=useState('');
   const stats=useMemo(()=>({heat:heat.length,breeding:breeding.length,pregnant:breeding.filter(x=>x.pregnancyStatus==='Confirmed').length}),[heat,breeding]);
 
