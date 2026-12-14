@@ -78,7 +78,7 @@ function LivestockPage() {
   return <>
     <PageHeading eyebrow="FARM RECORDS" title="Livestock" subtitle="Manage animal profiles, identification, and current status." action={<button className="btn btn-success" onClick={() => setShowForm(true)}><i className="bi bi-plus-lg me-2" />Register livestock</button>} />
     <section className="content-card">
-      <div className="toolbar"><div className="search-box"><i className="bi bi-search" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or tag number..." aria-label="Search livestock" /></div><select className="form-select filter-select" value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by type"><option value="">All types</option>{['Cattle','Goat','Pig','Poultry','Fish','Sheep','Horse','Other'].map((x) => <option key={x}>{x}</option>)}</select><select className="form-select filter-select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status"><option value="">All statuses</option>{['Active','Sold','Deceased','Transferred'].map((x) => <option key={x}>{x}</option>)}</select><button className="btn btn-light border refresh-button" onClick={() => refetch()} aria-label="Refresh livestock"><i className={`bi bi-arrow-clockwise ${isFetching ? 'spin' : ''}`} /></button></div>
+      <div className="toolbar"><div className="search-box"><i className="bi bi-search" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or tag number..." aria-label="Search livestock" /></div><select className="form-select filter-select" value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by type"><option value="">All types</option>{['Cow','Duck','Pig','Chicken','Goat'].map((x) => <option key={x}>{x}</option>)}</select><select className="form-select filter-select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status"><option value="">All statuses</option>{['Active','Sold','Deceased','Transferred'].map((x) => <option key={x}>{x}</option>)}</select><button className="btn btn-light border refresh-button" onClick={() => refetch()} aria-label="Refresh livestock"><i className={`bi bi-arrow-clockwise ${isFetching ? 'spin' : ''}`} /></button></div>
       {error && <div className="alert alert-warning m-3">Could not load livestock from the API. Check the API URL and CORS configuration, then try again. <button className="btn btn-sm btn-outline-dark ms-2" onClick={() => refetch()}>Retry</button></div>}
       {isLoading ? <div className="empty-state"><div className="spinner-border spinner-border-sm text-success" /> <span>Loading livestock...</span></div> : <LivestockTable rows={rows} onSelect={setSelectedAnimal} />}
       <div className="table-footer"><span>Showing {rows.length} of {data?.totalCount ?? 0} records</span><span>Page {data?.page ?? 1} of {data?.totalPages ?? 1}</span></div>
@@ -90,7 +90,7 @@ function LivestockPage() {
 
 function LivestockTable({ rows, compact = false, onSelect }: { rows: Livestock[]; compact?: boolean; onSelect?: (animal: Livestock) => void }) {
   if (!rows.length) return <div className="empty-state"><div className="empty-icon"><i className="bi bi-inbox" /></div><strong>No livestock records yet</strong><span>Registered animals will appear here.</span></div>;
-  return <div className="table-responsive"><table className="table livestock-table align-middle mb-0"><thead><tr><th>PHOTO</th><th>DISPLAY NO.</th><th>ANIMAL</th><th>TYPE</th><th>BREED</th><th>GENDER</th><th>WEIGHT</th><th>STATUS</th></tr></thead><tbody>{rows.slice(0, compact ? 5 : undefined).map((x) => <tr key={x.id}><td>{x.photoUrl ? <img className="livestock-photo-thumb" src={(import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000') + x.photoUrl} alt={x.name} /> : <span className="livestock-photo-placeholder"><i className="bi bi-camera" /></span>}</td><td><span className="display-number">#{String(x.displayNumber).padStart(4, '0')}</span></td><td><div className="animal-cell"><span className="animal-avatar"><i className={`bi ${x.type === 'Cattle' ? 'bi-emoji-smile' : 'bi-activity'}`} /></span><span><strong>{x.name}</strong><small>{x.tagNumber}</small></span></div></td><td>{x.type}</td><td>{x.breed || '—'}</td><td>{x.gender}</td><td>{x.currentWeight != null ? `${x.currentWeight.toLocaleString()} kg` : '—'}</td><td><span className={`status-pill ${x.status.toLowerCase()}`}>{x.status}</span>{onSelect && <button className="btn btn-sm btn-outline-success ms-2" onClick={() => onSelect(x)}>View</button>}</td></tr>)}</tbody></table></div>;
+  return <div className="table-responsive"><table className="table livestock-table align-middle mb-0"><thead><tr><th>PHOTO</th><th>DISPLAY NO.</th><th>ANIMAL</th><th>TYPE</th><th>BREED</th><th>GENDER</th><th>WEIGHT</th><th>STATUS</th></tr></thead><tbody>{rows.slice(0, compact ? 5 : undefined).map((x) => <tr key={x.id}><td>{x.photoUrl ? <img className="livestock-photo-thumb" src={(import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000') + x.photoUrl} alt={x.name} /> : <span className="livestock-photo-placeholder"><i className="bi bi-camera" /></span>}</td><td><span className="display-number">#{String(x.displayNumber).padStart(4, '0')}</span></td><td><div className="animal-cell"><span className="animal-avatar"><i className={`bi ${x.type === 'Cow' ? 'bi-emoji-smile' : 'bi-activity'}`} /></span><span><strong>{x.name}</strong><small>{x.tagNumber}</small></span></div></td><td>{x.type}</td><td>{x.breed || '—'}</td><td>{x.gender}</td><td>{x.currentWeight != null ? `${x.currentWeight.toLocaleString()} kg` : '—'}</td><td><span className={`status-pill ${x.status.toLowerCase()}`}>{x.status}</span>{onSelect && <button className="btn btn-sm btn-outline-success ms-2" onClick={() => onSelect(x)}>View</button>}</td></tr>)}</tbody></table></div>;
 }
 
 function LivestockForm({ onClose }: { onClose: () => void }) {
@@ -99,8 +99,9 @@ function LivestockForm({ onClose }: { onClose: () => void }) {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [tagBase, setTagBase] = useState('');
   const [duplicateTag, setDuplicateTag] = useState(false);
-  const [form, setForm] = useState<CreateLivestockRequest>({ tagNumber: '', name: '', type: 'Cattle', gender: 'Unknown', status: 'Active' });
-  const tagSuffix = form.type.toUpperCase();
+  const [form, setForm] = useState<CreateLivestockRequest>({ tagNumber: '', name: '', type: 'Cow', gender: 'Unknown', status: 'Active' });
+  const tagTypeCodes: Record<CreateLivestockRequest['type'], string> = { Cow: 'COW', Duck: 'DUC', Pig: 'PIG', Chicken: 'CHI', Goat: 'GOA' };
+  const tagSuffix = tagTypeCodes[form.type];
   const generatedTag = tagBase.trim() ? `${tagBase.trim()}-${tagSuffix}` : '';
   const update = <K extends keyof CreateLivestockRequest>(key: K, value: CreateLivestockRequest[K]) => setForm((old) => ({ ...old, [key]: value }));
   const changeTagBase = (value: string) => {
@@ -110,7 +111,7 @@ function LivestockForm({ onClose }: { onClose: () => void }) {
   };
   const changeType = (value: CreateLivestockRequest['type']) => {
     update('type', value);
-    update('tagNumber', tagBase.trim() ? `${tagBase.trim()}-${value.toUpperCase()}` : '');
+    update('tagNumber', tagBase.trim() ? `${tagBase.trim()}-${tagTypeCodes[value]}` : '');
     setDuplicateTag(false);
   };
   const submit = async (e: React.FormEvent) => {
