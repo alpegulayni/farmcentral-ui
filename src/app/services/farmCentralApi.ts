@@ -20,6 +20,61 @@ export interface Livestock {
   photoUrl?: string | null;
 }
 
+export type HealthRecordStatus = 'Open' | 'Recovering' | 'Resolved';
+export type PreventiveTreatmentType = 'Vaccine' | 'Deworming' | 'Other';
+
+export interface LivestockHealthRecord {
+  id: string;
+  recordDate: string;
+  healthIssue: string;
+  symptoms?: string | null;
+  diagnosis?: string | null;
+  treatment?: string | null;
+  medication?: string | null;
+  dosage?: string | null;
+  veterinarian?: string | null;
+  followUpDate?: string | null;
+  status: HealthRecordStatus;
+  notes?: string | null;
+}
+
+export interface CreateHealthRecordRequest {
+  healthIssue: string;
+  recordDate?: string;
+  symptoms?: string;
+  diagnosis?: string;
+  treatment?: string;
+  medication?: string;
+  dosage?: string;
+  veterinarian?: string;
+  followUpDate?: string;
+  status?: HealthRecordStatus;
+  notes?: string;
+}
+
+export interface PreventiveTreatment {
+  id: string;
+  treatmentType: PreventiveTreatmentType;
+  productName: string;
+  dateAdministered: string;
+  dosage?: string | null;
+  administeredBy?: string | null;
+  batchNumber?: string | null;
+  nextDueDate?: string | null;
+  notes?: string | null;
+}
+
+export interface CreatePreventiveTreatmentRequest {
+  treatmentType: PreventiveTreatmentType;
+  productName: string;
+  dateAdministered: string;
+  dosage?: string;
+  administeredBy?: string;
+  batchNumber?: string;
+  nextDueDate?: string;
+  notes?: string;
+}
+
 export interface PagedResult<T> {
   items: T[];
   page: number;
@@ -60,7 +115,7 @@ const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 export const farmCentralApi = createApi({
   reducerPath: 'farmCentralApi',
   baseQuery: fetchBaseQuery({ baseUrl: baseUrl.replace(/\/$/, '') }),
-  tagTypes: ['Livestock'],
+  tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment'],
   endpoints: (builder) => ({
     getLivestock: builder.query<PagedResult<Livestock>, { search?: string; type?: string; status?: string; page?: number; pageSize?: number }>({
       query: (params) => ({ url: '/api/v1/livestock', params }),
@@ -69,6 +124,22 @@ export const farmCentralApi = createApi({
         : [{ type: 'Livestock', id: 'LIST' }],
     }),
 
+    getHealthRecords: builder.query<LivestockHealthRecord[], string>({
+      query: (livestockId) => ({ url: `/api/v1/livestock/${livestockId}/health/records` }),
+      providesTags: (_result, _error, livestockId) => [{ type: 'HealthRecord', id: livestockId }],
+    }),
+    createHealthRecord: builder.mutation<LivestockHealthRecord, { livestockId: string; body: CreateHealthRecordRequest }>({
+      query: ({ livestockId, body }) => ({ url: `/api/v1/livestock/${livestockId}/health/records`, method: 'POST', body }),
+      invalidatesTags: (_result, _error, { livestockId }) => [{ type: 'HealthRecord', id: livestockId }],
+    }),
+    getPreventiveTreatments: builder.query<PreventiveTreatment[], string>({
+      query: (livestockId) => ({ url: `/api/v1/livestock/${livestockId}/health/preventive-treatments` }),
+      providesTags: (_result, _error, livestockId) => [{ type: 'PreventiveTreatment', id: livestockId }],
+    }),
+    createPreventiveTreatment: builder.mutation<PreventiveTreatment, { livestockId: string; body: CreatePreventiveTreatmentRequest }>({
+      query: ({ livestockId, body }) => ({ url: `/api/v1/livestock/${livestockId}/health/preventive-treatments`, method: 'POST', body }),
+      invalidatesTags: (_result, _error, { livestockId }) => [{ type: 'PreventiveTreatment', id: livestockId }],
+    }),
     uploadLivestockPhoto: builder.mutation<void, { id: string; file: File }>({
       query: ({ id, file }) => {
         const body = new FormData();
@@ -97,4 +168,4 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation } = farmCentralApi;
+export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation } = farmCentralApi;
