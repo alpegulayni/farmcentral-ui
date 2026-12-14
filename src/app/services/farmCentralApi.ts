@@ -81,4 +81,4 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockQuery, useCreateLivestockMutation, useUploadLivestockPhotoMutation } = farmCentralApi;
+export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUploadLivestockPhotoMutation } = farmCentralApi;
