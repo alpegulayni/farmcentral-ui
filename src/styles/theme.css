@@ -1,0 +1,21 @@
+:root {
+  color-scheme: dark;
+  --bs-body-bg: #111a17;
+  --bs-body-color: #e8efeb;
+  --bs-secondary-color: #94a39b;
+  --bs-border-color: #2c3b34;
+  --bs-primary: #23965f;
+  --bs-primary-rgb: 35, 150, 95;
+  --bs-link-color: #65c994;
+  --bs-link-hover-color: #8be0b1;
+  --bs-success: #35b779;
+  --fc-sidebar: #0b1310;
+  --fc-surface: #17221d;
+  --fc-border: #2a3b32;
+  --fc-muted: #8fa197;
+}
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --bs-body-bg: #111a17;
+  --bs-body-color: #e8efeb;
+}
