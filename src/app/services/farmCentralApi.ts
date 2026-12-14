@@ -40,6 +40,7 @@ export interface CreateLivestockRequest {
   currentWeight?: number;
   status?: LivestockStatus;
   notes?: string;
+  photo?: File;
 }
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
@@ -65,7 +66,16 @@ export const farmCentralApi = createApi({
       invalidatesTags: [{ type: 'Livestock', id: 'LIST' }],
     }),
     createLivestock: builder.mutation<Livestock, CreateLivestockRequest>({
-      query: (body) => ({ url: '/api/v1/livestock', method: 'POST', body }),
+      query: (body) => {
+        const formData = new FormData();
+        Object.entries(body).forEach(([key, value]) => {
+          if (value !== undefined && value !== null && value !== '') {
+            if (key === 'photo' && value instanceof File) formData.append('Photo', value);
+            else if (key !== 'photo') formData.append(key[0].toUpperCase() + key.slice(1), String(value));
+          }
+        });
+        return { url: '/api/v1/livestock', method: 'POST', body: formData };
+      },
       invalidatesTags: [{ type: 'Livestock', id: 'LIST' }],
     }),
   }),
