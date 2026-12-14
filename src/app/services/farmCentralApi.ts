@@ -17,6 +17,7 @@ export interface Livestock {
   currentWeight?: number | null;
   status: LivestockStatus;
   notes?: string | null;
+  photoUrl?: string | null;
 }
 
 export interface PagedResult<T> {
@@ -54,6 +55,15 @@ export const farmCentralApi = createApi({
         ? [...result.items.map(({ id }) => ({ type: 'Livestock' as const, id })), { type: 'Livestock', id: 'LIST' }]
         : [{ type: 'Livestock', id: 'LIST' }],
     }),
+
+    uploadLivestockPhoto: builder.mutation<void, { id: string; file: File }>({
+      query: ({ id, file }) => {
+        const body = new FormData();
+        body.append('file', file);
+        return { url: '/api/v1/livestock/' + id + '/photo', method: 'POST', body };
+      },
+      invalidatesTags: [{ type: 'Livestock', id: 'LIST' }],
+    }),
     createLivestock: builder.mutation<Livestock, CreateLivestockRequest>({
       query: (body) => ({ url: '/api/v1/livestock', method: 'POST', body }),
       invalidatesTags: [{ type: 'Livestock', id: 'LIST' }],
@@ -61,4 +71,4 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockQuery, useCreateLivestockMutation } = farmCentralApi;
+export const { useGetLivestockQuery, useCreateLivestockMutation, useUploadLivestockPhotoMutation } = farmCentralApi;
