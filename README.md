@@ -8,20 +8,39 @@ React + TypeScript + Vite frontend for the FarmCentral API.
 - Redux Toolkit + RTK Query
 - React Router
 
-## Run locally
+## API environments
+
+| Environment | Command | Environment file | API URL |
+|---|---|---|---|
+| Local | `npm run dev` | `.env.local` | `http://localhost:5000` |
+| Shared dev | `npm run dev:dev` | `.env.dev` | EC2 development API |
+
+### Run locally
+
+Start the FarmCentral .NET API on port 5000, then run:
+
 ```bash
 npm install
-cp .env.example .env
 npm run dev
 ```
 
-Set `VITE_API_BASE_URL` in `.env` to the API origin. For the current EC2 deployment, use:
+The local command uses `.env.local` automatically. No manual environment-file copying or switching is needed.
 
-```env
-VITE_API_BASE_URL=http://ec2-3-106-192-120.ap-southeast-2.compute.amazonaws.com:5000
+### Run against the shared dev API
+
+```bash
+npm run dev:dev
 ```
 
-The API must allow the frontend origin through CORS. Configure a production HTTPS origin before exposing the app publicly; do not use the development EC2 HTTP endpoint for a production deployment.
+To build for the shared dev API:
+
+```bash
+npm run build:dev
+```
+
+The shared dev API must allow the frontend origin through CORS. It currently uses HTTP; use HTTPS for production deployments.
+
+Environment variables prefixed with `VITE_` are bundled into the browser app. Never put secrets or credentials in these files.
 
 ## Current modules
 - Overview dashboard with live livestock totals and latest records
@@ -29,7 +48,8 @@ The API must allow the frontend origin through CORS. Configure a production HTTP
 - Register livestock form connected to `POST /api/v1/livestock`
 - Feeding, health, expenses, and reports navigation placeholders
 
-## Build
+## Build and lint
+
 ```bash
 npm run build
 npm run lint

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:dev": "vite --mode dev",
+    "build:dev": "tsc -b && vite build --mode dev"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.5.0",
