@@ -26,7 +26,7 @@ export default function FeedingPage() {
   const summary = useMemo(() => ({
     scheduled: records.filter((x) => x.recordType === 'Scheduled').length,
     completed: records.filter((x) => x.recordType === 'Completed').length,
-    total: records.filter((x) => x.recordType === 'Completed').reduce((sum, x) => sum + x.quantity, 0),
+    feedTypes: new Set(records.map((x) => x.feedName.toLowerCase())).size,
   }), [records]);
 
   const resetForm = () => {
@@ -70,7 +70,7 @@ export default function FeedingPage() {
       <div className="row g-3 feeding-summary">
         <div className="col-12 col-sm-4"><div className="feeding-stat"><span className="feeding-stat-icon blue"><i className="bi bi-calendar2-check" /></span><span><small>Scheduled</small><strong>{summary.scheduled}</strong></span></div></div>
         <div className="col-12 col-sm-4"><div className="feeding-stat"><span className="feeding-stat-icon green"><i className="bi bi-check2-circle" /></span><span><small>Completed</small><strong>{summary.completed}</strong></span></div></div>
-        <div className="col-12 col-sm-4"><div className="feeding-stat"><span className="feeding-stat-icon amber"><i className="bi bi-box-seam" /></span><span><small>Total fed (recorded)</small><strong>{summary.total.toLocaleString(undefined, { maximumFractionDigits: 2 })} kg</strong></span></div></div>
+        <div className="col-12 col-sm-4"><div className="feeding-stat"><span className="feeding-stat-icon amber"><i className="bi bi-box-seam" /></span><span><small>Feed types used</small><strong>{summary.feedTypes}</strong></span></div></div>
       </div>
       <div className="feeding-list-heading"><div><h2>Feeding history</h2><p>Schedules and completed feedings for the selected animal</p></div></div>
       {error && <div className="alert alert-warning mt-3">Could not load feeding records. Confirm the backend is deployed and the database migration has been applied.</div>}
