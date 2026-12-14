@@ -41,7 +41,7 @@ export default function FeedingPage() {
       await createRecord({
         livestockId: activeId,
         body: {
-          feedingDate, feedingTime, recordType, feedName: feedName.trim(),
+          feedingDate, feedingTime: `${feedingTime}:00`, recordType, feedName: feedName.trim(),
           quantity: Number(quantity), unit, caretaker: caretaker.trim() || undefined,
           notes: notes.trim() || undefined,
         },
