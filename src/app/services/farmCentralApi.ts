@@ -15,6 +15,7 @@ export interface Livestock {
   birthDate?: string | null;
   dateAcquired?: string | null;
   acquisitionCost?: number | null;
+  purchaseAmount?: number | null;
   currentWeight?: number | null;
   status: LivestockStatus;
   notes?: string | null;
