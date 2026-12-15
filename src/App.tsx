@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import FeedingPage from './FeedingPage';
 import ReproductionPage from './ReproductionPage';
-import ProductionManagementPage from './ProductionManagementPage';
+import ProductionPage from './ProductionPage';
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { useGetLivestockQuery, type Livestock, type CreateLivestockRequest, useCreateLivestockMutation, useUploadLivestockPhotoMutation, useLazyGetLivestockQuery, useUpdateLivestockMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, type HealthRecordStatus, type PreventiveTreatmentType } from './app/services/farmCentralApi';
 
@@ -40,7 +40,7 @@ function App() {
           <div className="breadcrumb-text">Workspace <i className="bi bi-chevron-right" /> <strong>Farm overview</strong></div>
           <div className="topbar-actions"><button className="btn icon-button" aria-label="Notifications"><i className="bi bi-bell" /><span className="notification-dot" /></button><div className="user-avatar">AG</div><div className="user-meta"><strong>Farm Admin</strong><small>Administrator</small></div><i className="bi bi-chevron-down user-chevron" /></div>
         </header>
-        <main className="page-content"><Routes><Route path="/" element={<Dashboard />} /><Route path="/livestock" element={<LivestockPage />} /><Route path="/feeding" element={<FeedingPage />} /><Route path="/health" element={<HealthRecordsPage />} /><Route path="/reproduction" element={<ReproductionPage />} /><Route path="/production" element={<ProductionManagementPage />} /><Route path="*" element={<ComingSoon />} /></Routes></main>
+        <main className="page-content"><Routes><Route path="/" element={<Dashboard />} /><Route path="/livestock" element={<LivestockPage />} /><Route path="/feeding" element={<FeedingPage />} /><Route path="/health" element={<HealthRecordsPage />} /><Route path="/reproduction" element={<ReproductionPage />} /><Route path="/production" element={<ProductionPage />} /><Route path="*" element={<ComingSoon />} /></Routes></main>
         <footer className="app-footer"><span>© {new Date().getFullYear()} FarmCentral</span><span>Farm operations, made clearer.</span></footer>
       </div>
       {sidebarOpen && <button className="sidebar-backdrop d-lg-none" onClick={() => setSidebarOpen(false)} aria-label="Close navigation" />}
