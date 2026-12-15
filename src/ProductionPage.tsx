@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import {
-  useAddGroupMemberMutation, useRecordFeedConsumptionMutation, useCreateFeedProductMutation,
+  useAddGroupMemberMutation, useAddBatchMembersMutation, useRemoveBatchMemberMutation, useGetBatchMembersQuery, useRecordFeedConsumptionMutation, useCreateFeedProductMutation,
   useDeleteProductionBatchMutation, useDeleteProductionGroupMutation, useRemoveGroupMemberMutation,
   useGetGroupMembersQuery, type ProductionGroupMember,
   useCreateFeedPurchaseMutation, useCreateFeedSupplierMutation, useCreateProductionBatchMutation,
@@ -26,6 +26,8 @@ export default function ProductionPage() {
   const [batchName,setBatchName] = useState('');
   const [livestockType,setLivestockType] = useState('Cattle');
   const [batchDate,setBatchDate] = useState(today());
+  const [selectedBatchId,setSelectedBatchId] = useState('');
+  const [selectedBatchLivestockIds,setSelectedBatchLivestockIds] = useState<string[]>([]);
   const [groupBatch,setGroupBatch] = useState('');
   const [groupNumber,setGroupNumber] = useState('');
   const [groupName,setGroupName] = useState('');
@@ -83,6 +85,10 @@ export default function ProductionPage() {
     }];
   }), [groups.data, batches.data]);
   const livestock = useGetLivestockQuery({page:1,pageSize:100,status:'Active'});
+  const selectedBatch = (batches.data ?? []).find(x => x.id === selectedBatchId);
+  const batchMembers = useGetBatchMembersQuery(selectedBatchId, { skip: !selectedBatchId });
+  const memberGroupBatchId = productionGroups.find(x => x.id === memberGroup)?.batchId ?? '';
+  const eligibleGroupBatchMembers = useGetBatchMembersQuery(memberGroupBatchId, { skip: !memberGroupBatchId });
   const products = useGetFeedProductsQuery();
   const suppliers = useGetFeedSuppliersQuery();
   const purchases = useGetFeedPurchasesQuery();
@@ -91,6 +97,8 @@ export default function ProductionPage() {
   const [createBatch,{isLoading:createBatchLoading}] = useCreateProductionBatchMutation();
   const [createGroup,{isLoading:createGroupLoading}] = useCreateProductionGroupMutation();
   const [addMember,{isLoading:addMemberLoading}] = useAddGroupMemberMutation();
+  const [addBatchMembers,{isLoading:addBatchMembersLoading}] = useAddBatchMembersMutation();
+  const [removeBatchMember] = useRemoveBatchMemberMutation();
   const [deleteBatch] = useDeleteProductionBatchMutation();
   const [deleteGroup] = useDeleteProductionGroupMutation();
   const [removeGroupMember] = useRemoveGroupMemberMutation();
@@ -146,7 +154,7 @@ export default function ProductionPage() {
       <div className="production-subnav" role="tablist" aria-label="Production management">
       {([{id:'batches',label:'Batches',icon:'bi-boxes',description:'Create and review livestock batches'},{id:'groups',label:'Groups',icon:'bi-diagram-3',description:'Create and review production groups'},{id:'assignment',label:'Assign livestock',icon:'bi-person-plus',description:'Add animals to a production group'}] as const).map(x=><button key={x.id} className={productionView===x.id?'active':''} onClick={()=>setProductionView(x.id)} role="tab" aria-selected={productionView===x.id}><i className={'bi '+x.icon}/><span><strong>{x.label}</strong><small>{x.description}</small></span></button>)}
     </div>
-      {productionView==='batches' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Create a batch</h2><p>Keep the original livestock batch identity.</p></div></div>
+      {productionView==='batches' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Create a batch</h2><p>Create a batch first, then add livestock records to it.</p></div></div>
         <form onSubmit={submit(()=>run(()=>createBatch({batchNumber,name:batchName,livestockType,startDate:batchDate}).unwrap(),'Batch created.'))} className="production-form">
           <label>Batch number<input className="form-control" required value={batchNumber} onChange={e=>setBatchNumber(e.target.value)} placeholder="e.g. CAT-2026-001"/></label>
           <label>Batch name<input className="form-control" required value={batchName} onChange={e=>setBatchName(e.target.value)} placeholder="e.g. December cattle batch"/></label>
@@ -154,7 +162,31 @@ export default function ProductionPage() {
           <label>Start date<input type="date" className="form-control" required value={batchDate} onChange={e=>setBatchDate(e.target.value)}/></label>
           <button className="btn btn-success" disabled={createBatchLoading}>{createBatchLoading?'Saving…':'Create batch'}</button>
         </form>
-      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Batch register</h2><p>Original batch records and current member counts.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table production-groups-table"><thead><tr><th>Batch</th><th>Livestock</th><th>Start date</th><th>Members</th><th>Status</th><th>Action</th></tr></thead><tbody>{(batches.data??[]).map(x=><tr key={x.id}><td><strong>{x.batchNumber}</strong><small>{x.name}</small></td><td>{x.livestockType}</td><td>{x.startDate}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td><td><button type="button" className="btn btn-sm btn-outline-danger production-icon-action" title="Archive batch" aria-label={`Archive batch ${x.batchNumber}`} onClick={()=>askToConfirm('Archive batch',`Archive batch ${x.batchNumber}? Its active batch membership will be closed, while historical records are preserved.`,'Archive batch',async()=>{await run(()=>deleteBatch(x.id).unwrap(),'Batch archived.');})}><i className="bi bi-trash3" aria-hidden="true"/></button></td></tr>)}{!batches.data?.length&&<tr><td colSpan={6} className="text-center text-secondary py-4">No batches yet.</td></tr>}</tbody></table></div></section></div></div>}
+      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Batch register</h2><p>Original batch records and current member counts.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table production-groups-table"><thead><tr><th>Batch</th><th>Livestock</th><th>Start date</th><th>Livestock / Total amount</th><th>Status</th><th>Action</th></tr></thead><tbody>{(batches.data??[]).map(x=><tr key={x.id}><td><strong>{x.batchNumber}</strong><small>{x.name}</small></td><td>{x.livestockType}</td><td>{x.startDate}</td><td><strong>{(x.totalLivestock ?? x.memberCount ?? 0).toLocaleString('en-PH')}</strong><small>{money(x.totalPurchaseAmount ?? 0)}</small></td><td><span className="production-status">{x.status}</span></td><td><button type="button" className="btn btn-sm btn-outline-danger production-icon-action" title="Archive batch" aria-label={`Archive batch ${x.batchNumber}`} onClick={()=>askToConfirm('Archive batch',`Archive batch ${x.batchNumber}? Its active batch membership will be closed, while historical records are preserved.`,'Archive batch',async()=>{await run(()=>deleteBatch(x.id).unwrap(),'Batch archived.');})}><i className="bi bi-trash3" aria-hidden="true"/></button></td></tr>)}{!batches.data?.length&&<tr><td colSpan={6} className="text-center text-secondary py-4">No batches yet.</td></tr>}</tbody></table></div></section></div>
+        <div className="col-12">
+          <section className="content-card production-form-card">
+            <div className="card-heading"><div><h2>Add livestock to a batch</h2><p>Select a batch and choose the existing active livestock records that belong to it.</p></div></div>
+            <div className="production-form">
+              <label>Batch<select className="form-select" value={selectedBatchId} onChange={e=>{setSelectedBatchId(e.target.value);setSelectedBatchLivestockIds([]);}}><option value="">Select batch</option>{(batches.data??[]).filter(x=>x.status==='Active').map(x=><option key={x.id} value={x.id}>{x.batchNumber} — {x.name}</option>)}</select></label>
+              {selectedBatch && <>
+                <div className="row g-3">
+                  <div className="col-6 col-lg-3"><div className="stat-card"><span className="stat-label">Total livestock</span><div className="stat-value">{(selectedBatch.totalLivestock ?? selectedBatch.memberCount ?? 0).toLocaleString('en-PH')}</div></div></div>
+                  <div className="col-6 col-lg-3"><div className="stat-card"><span className="stat-label">Purchase total</span><div className="stat-value">{money(selectedBatch.totalPurchaseAmount ?? 0)}</div></div></div>
+                  <div className="col-6 col-lg-3"><div className="stat-card"><span className="stat-label">Assigned to groups</span><div className="stat-value">{(selectedBatch.assignedLivestock ?? 0).toLocaleString('en-PH')}</div></div></div>
+                  <div className="col-6 col-lg-3"><div className="stat-card"><span className="stat-label">Unassigned</span><div className="stat-value">{(selectedBatch.unassignedLivestock ?? selectedBatch.totalLivestock ?? selectedBatch.memberCount ?? 0).toLocaleString('en-PH')}</div></div></div>
+                </div>
+                <div className="table-responsive mt-3"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Tag</th><th>Livestock</th><th>Breed</th><th>Purchase amount</th><th>Group status</th><th>Action</th></tr></thead><tbody>
+                  {(batchMembers.data??[]).map(animal=><tr key={animal.id}><td>{animal.tagNumber}</td><td><strong>{animal.name}</strong></td><td>{animal.breed??'—'}</td><td>{money(animal.purchaseAmount??0)}</td><td><span className="production-status">{animal.isAssignedToGroup?'Assigned':'Unassigned'}</span></td><td><button type="button" className="btn btn-sm btn-outline-danger production-icon-action" disabled={animal.isAssignedToGroup} title={animal.isAssignedToGroup?'Remove from its group first':'Remove from batch'} onClick={()=>askToConfirm('Remove livestock from batch',`Remove ${animal.tagNumber} — ${animal.name} from batch ${selectedBatch.batchNumber}?`,'Remove livestock',async()=>{await run(()=>removeBatchMember({batchId:selectedBatch.id,livestockId:animal.livestockId}).unwrap(),'Livestock removed from batch.');})}><i className="bi bi-trash3" aria-hidden="true"/></button></td></tr>)}
+                  {!batchMembers.data?.length&&<tr><td colSpan={6} className="text-center text-secondary py-3">No livestock added to this batch yet.</td></tr>}
+                </tbody></table></div>
+                <div className="mt-3"><strong>Available active livestock</strong><small className="d-block text-secondary">Only {selectedBatch.livestockType} records are shown. Select multiple animals to add.</small>
+                  <div className="row g-2 mt-1">{(livestock.data?.items??[]).filter(animal=>animal.type.toLowerCase()===selectedBatch.livestockType.toLowerCase() && !(batchMembers.data??[]).some(member=>member.livestockId===animal.id)).map(animal=><div className="col-12 col-md-6 col-xl-4" key={animal.id}><label className="d-flex align-items-center gap-2 p-2 rounded border"><input type="checkbox" checked={selectedBatchLivestockIds.includes(animal.id)} onChange={e=>setSelectedBatchLivestockIds(current=>e.target.checked?[...current,animal.id]:current.filter(id=>id!==animal.id))}/><span><strong>{animal.tagNumber}</strong><small className="d-block">{animal.name}</small></span><span className="ms-auto">{money((animal as typeof animal & {purchaseAmount?:number;acquisitionCost?:number}).purchaseAmount ?? animal.acquisitionCost ?? 0)}</span></label></div>)}</div>
+                  <button type="button" className="btn btn-success mt-3" disabled={!selectedBatchLivestockIds.length||addBatchMembersLoading} onClick={()=>void run(()=>addBatchMembers({batchId:selectedBatch.id,livestockIds:selectedBatchLivestockIds,joinedOn:today()}).unwrap(),'Livestock added to batch.').then(()=>setSelectedBatchLivestockIds([]))}>{addBatchMembersLoading?'Adding…':`Add selected livestock (${selectedBatchLivestockIds.length})`}</button>
+                </div>
+              </>}
+            </div>
+          </section>
+        </div></div>}
       {productionView==='groups' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Create a production group</h2><p>Split a batch into a purpose-specific group.</p></div></div>
         <form onSubmit={submit(()=>run(()=>createGroup({batchId:groupBatch,groupNumber,name:groupName,purpose,startDate:groupDate}).unwrap(),'Production group created.'))} className="production-form">
           <label>Parent batch<select className="form-select" required value={groupBatch} onChange={e=>setGroupBatch(e.target.value)}><option value="">Select batch</option>{(batches.data??[]).map(x=><option key={x.id} value={x.id}>{x.batchNumber} — {x.name}</option>)}</select></label>
@@ -166,10 +198,10 @@ export default function ProductionPage() {
         </form>
       </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Production groups</h2><p>Current groups, purposes, and assigned animal counts.</p></div></div><div className="table-responsive mt-3"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Group</th><th>Batch</th><th>Purpose</th><th>Animals</th><th>Status</th><th>Actions</th></tr></thead><tbody>{productionGroups.map(x=><Fragment key={x.id}><tr><td><div className="production-group-identity"><button type="button" className="production-group-toggle" aria-expanded={expandedGroupId===x.id} onClick={()=>setExpandedGroupId(expandedGroupId===x.id?null:x.id)}>{expandedGroupId===x.id?'Hide livestock':'View livestock'}</button><div><strong>{x.groupNumber}</strong><small>{x.name}</small></div></div></td><td>{x.batchNumber??'—'}</td><td>{x.purpose}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td><td><button type="button" className="btn btn-sm btn-outline-danger production-icon-action" title="Archive group" aria-label={`Archive group ${x.groupNumber}`} onClick={()=>askToConfirm('Archive production group',`Archive group ${x.groupNumber} and close its active livestock memberships? The livestock records and history will be preserved.`,'Archive group',async()=>{await run(()=>deleteGroup(x.id).unwrap(),'Production group archived.');})}><i className="bi bi-trash3" aria-hidden="true"/></button></td></tr>{expandedGroupId===x.id&&<tr key={x.id+'-members'}><td colSpan={6}><GroupLivestockDetails groupId={x.id} onRemove={(member)=>askToConfirm('Remove livestock from group',`Remove ${member.tagNumber} — ${member.name} from this group? The livestock record itself will not be deleted.`,'Remove from group',async()=>{await run(()=>removeGroupMember({groupId:x.id,livestockId:member.livestockId}).unwrap(),'Livestock removed from group.');})}/></td></tr>}</Fragment>)}{!groups.data?.length&&<tr><td colSpan={6} className="text-center text-secondary py-4">No production groups yet.</td></tr>}</tbody></table></div>
       </section></div></div>}
-      {productionView==='assignment' && <div className="row g-3"><div className="col-12 col-xl-8"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Assign livestock</h2><p>Add an active animal to a production group.</p></div></div>
+      {productionView==='assignment' && <div className="row g-3"><div className="col-12 col-xl-8"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Assign livestock</h2><p>Choose only livestock already registered in the group's parent batch.</p></div></div>
         <form onSubmit={submit(()=>run(()=>addMember({id:memberGroup,body:{livestockId:memberAnimal,joinedOn:today()}}).unwrap(),'Livestock assigned to group.'))} className="production-inline-form">
           <select className="form-select" required value={memberGroup} onChange={e=>setMemberGroup(e.target.value)}><option value="">Select group</option>{productionGroups.map(x=><option key={x.id} value={x.id}>{x.groupNumber} — {x.name}</option>)}</select>
-          <select className="form-select" required value={memberAnimal} onChange={e=>setMemberAnimal(e.target.value)}><option value="">Select livestock</option>{(livestock.data?.items??[]).map(x=><option key={x.id} value={x.id}>{x.tagNumber} — {x.name}</option>)}</select>
+          <select className="form-select" required value={memberAnimal} onChange={e=>setMemberAnimal(e.target.value)} disabled={!memberGroup}><option value="">Select livestock from the selected group's batch</option>{(eligibleGroupBatchMembers.data??[]).filter(x=>!x.isAssignedToGroup).map(x=><option key={x.livestockId} value={x.livestockId}>{x.tagNumber} — {x.name}</option>)}</select>
           <button className="btn btn-success" disabled={addMemberLoading||!memberGroup||!memberAnimal}>{addMemberLoading?'Adding…':'Assign'}</button>
         </form>
         </section></div></div>}
