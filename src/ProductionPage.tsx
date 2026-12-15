@@ -283,6 +283,7 @@ function GroupLivestockDetails({groupId,batchId,onRemove}:{groupId:string;batchI
         <>{availableLivestock.length ? <div className="row g-2 mt-1">{availableLivestock.map(animal=><div className="col-12 col-md-6 col-xl-4" key={animal.livestockId}><label className="d-flex align-items-center gap-2 p-2 rounded border"><input type="checkbox" checked={selectedLivestockIds.includes(animal.livestockId)} onChange={e=>setSelectedLivestockIds(current=>e.target.checked?[...current,animal.livestockId]:current.filter(id=>id!==animal.livestockId))}/><span><strong>{animal.tagNumber}</strong><small className="d-block">{animal.name}</small></span></label></div>)}</div> : <div className="group-livestock-state">No unassigned livestock is available in this batch.</div>}
         <button type="button" className="btn btn-success btn-sm mt-3" disabled={!selectedLivestockIds.length||adding} onClick={()=>void addSelected()}>{adding?'Adding…':'Add selected livestock ('+selectedLivestockIds.length+')'}</button>
         {addError&&<div className="alert alert-danger py-2 mt-2 mb-0" role="alert">{addError}</div>}</>}
+    </div>
     <div className="table-responsive">
       <table className="table align-middle mb-0 group-livestock-table">
         <thead><tr><th>Tag number</th><th>Livestock</th><th>Type / breed</th><th>Gender</th><th className="text-end">Current weight</th><th>Joined date</th><th className="text-end">Action</th></tr></thead>
