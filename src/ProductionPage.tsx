@@ -5,13 +5,12 @@ import {
   useCreateProductionGroupMutation, useGetFeedConsumptionQuery, useGetFeedProductsQuery,
   useGetFeedPurchasesQuery, useGetFeedStockQuery, useGetFeedSuppliersQuery,
   useGetLivestockQuery, useGetProductionBatchesQuery, useGetProductionGroupsQuery,
-  type ProductionPurpose, type ProductionStage
+  type ProductionPurpose
 } from './app/services/farmCentralApi';
 
 type Tab = 'groups'|'inventory'|'purchases'|'consumption';
 const today = () => new Date().toISOString().slice(0,10);
 const purposes: ProductionPurpose[] = ['Growing','Fattening','Breeding','Gestating','Farrowing','Lactating','Weaning','Finishing','Other'];
-const stages: ProductionStage[] = ['Starter','Grower','Finisher','Breeder','Gestation','Lactation','Weaning','Maintenance','Other'];
 const money = (value:number) => new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:2}).format(value);
 
 export default function ProductionPage() {
