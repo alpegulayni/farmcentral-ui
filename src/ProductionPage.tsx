@@ -22,14 +22,12 @@ export default function ProductionPage() {
   const [message,setMessage] = useState('');
   const [confirmAction,setConfirmAction] = useState<{title:string;message:string;confirmLabel:string;execute:()=>Promise<void>} | null>(null);
   const [confirming,setConfirming] = useState(false);
-  const [batchNumber,setBatchNumber] = useState('');
   const [batchName,setBatchName] = useState('');
   const [livestockType,setLivestockType] = useState('Cattle');
   const [batchDate,setBatchDate] = useState(today());
   const [selectedBatchId,setSelectedBatchId] = useState('');
   const [selectedBatchLivestockIds,setSelectedBatchLivestockIds] = useState<string[]>([]);
   const [groupBatch,setGroupBatch] = useState('');
-  const [groupNumber,setGroupNumber] = useState('');
   const [groupName,setGroupName] = useState('');
   const [purpose,setPurpose] = useState<ProductionPurpose>('Fattening');
   const [groupDate,setGroupDate] = useState(today());
@@ -155,8 +153,7 @@ export default function ProductionPage() {
       {([{id:'batches',label:'Livestock Stock-In',icon:'bi-boxes',description:'Record incoming livestock stock and review stock-ins'},{id:'groups',label:'Groups',icon:'bi-diagram-3',description:'Create and review production groups'},{id:'assignment',label:'Assign livestock',icon:'bi-person-plus',description:'Add animals to a production group'}] as const).map(x=><button key={x.id} className={productionView===x.id?'active':''} onClick={()=>setProductionView(x.id)} role="tab" aria-selected={productionView===x.id}><i className={'bi '+x.icon}/><span><strong>{x.label}</strong><small>{x.description}</small></span></button>)}
     </div>
       {productionView==='batches' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Record livestock stock-in</h2><p>Record incoming livestock, then add existing livestock records to this stock-in.</p></div></div>
-        <form onSubmit={submit(()=>run(()=>createBatch({batchNumber,name:batchName,livestockType,startDate:batchDate}).unwrap(),'Livestock stock-in recorded.'))} className="production-form">
-          <label>Stock-in reference<input className="form-control" required value={batchNumber} onChange={e=>setBatchNumber(e.target.value)} placeholder="e.g. STOCK-IN-2026-001"/></label>
+        <form onSubmit={submit(()=>run(()=>createBatch({name:batchName,livestockType,startDate:batchDate}).unwrap(),'Livestock stock-in recorded.'))} className="production-form">
           <label>Stock-in name<input className="form-control" required value={batchName} onChange={e=>setBatchName(e.target.value)} placeholder="e.g. December cattle stock-in"/></label>
           <label>Livestock type<select className="form-select" value={livestockType} onChange={e=>setLivestockType(e.target.value)}>{['Cattle','Goat','Pig','Poultry','Fish','Sheep','Horse','Other'].map(x=><option key={x}>{x}</option>)}</select></label>
           <label>Start date<input type="date" className="form-control" required value={batchDate} onChange={e=>setBatchDate(e.target.value)}/></label>
@@ -188,9 +185,8 @@ export default function ProductionPage() {
           </section>
         </div></div>}
       {productionView==='groups' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Create a production group</h2><p>Split a batch into a purpose-specific group.</p></div></div>
-        <form onSubmit={submit(()=>run(()=>createGroup({batchId:groupBatch,groupNumber,name:groupName,purpose,startDate:groupDate}).unwrap(),'Production group created.'))} className="production-form">
+        <form onSubmit={submit(()=>run(()=>createGroup({batchId:groupBatch,name:groupName,purpose,startDate:groupDate}).unwrap(),'Production group created.'))} className="production-form">
           <label>Source Stock-In<select className="form-select" required value={groupBatch} onChange={e=>setGroupBatch(e.target.value)}><option value="">Select batch</option>{(batches.data??[]).map(x=><option key={x.id} value={x.id}>{x.batchNumber} — {x.name}</option>)}</select></label>
-          <label>Group number<input className="form-control" required value={groupNumber} onChange={e=>setGroupNumber(e.target.value)} placeholder="e.g. FAT-001"/></label>
           <label>Group name<input className="form-control" required value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="e.g. Fattening group A"/></label>
           <label>Purpose<select className="form-select" value={purpose} onChange={e=>setPurpose(e.target.value as ProductionPurpose)}>{purposes.map(x=><option key={x}>{x}</option>)}</select></label>
           <label>Start date<input type="date" className="form-control" required value={groupDate} onChange={e=>setGroupDate(e.target.value)}/></label>
