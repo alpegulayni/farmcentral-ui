@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
-  useAddGroupMemberMutation, useCreateFeedConsumptionMutation, useCreateFeedProductMutation,
+  useAddGroupMemberMutation, useRecordFeedConsumptionMutation, useCreateFeedProductMutation,
   useCreateFeedPurchaseMutation, useCreateFeedSupplierMutation, useCreateProductionBatchMutation,
   useCreateProductionGroupMutation, useGetFeedConsumptionQuery, useGetFeedProductsQuery,
   useGetFeedPurchasesQuery, useGetFeedStockQuery, useGetFeedSuppliersQuery,
@@ -62,7 +62,7 @@ export default function ProductionPage() {
   const [createProduct,{isLoading:createProductLoading}] = useCreateFeedProductMutation();
   const [createSupplier,{isLoading:createSupplierLoading}] = useCreateFeedSupplierMutation();
   const [createPurchase,{isLoading:createPurchaseLoading}] = useCreateFeedPurchaseMutation();
-  const [createConsumption,{isLoading:createConsumptionLoading}] = useCreateFeedConsumptionMutation();
+  const [createConsumption,{isLoading:createConsumptionLoading}] = useRecordFeedConsumptionMutation();
 
   const selectedPurchase = useMemo(()=>purchases.data?.find(x=>x.id===consumePurchase),[purchases.data,consumePurchase]);
   const purchaseTotal = Math.max(0,Number(packageCount||0)*Number(price||0)-Number(discount||0)+Number(delivery||0));
