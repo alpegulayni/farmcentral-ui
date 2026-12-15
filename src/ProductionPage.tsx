@@ -5,7 +5,7 @@ import {
   useCreateProductionGroupMutation, useGetFeedConsumptionQuery, useGetFeedProductsQuery,
   useGetFeedPurchasesQuery, useGetFeedStockQuery, useGetFeedSuppliersQuery,
   useGetLivestockQuery, useGetProductionBatchesQuery, useGetProductionGroupsQuery,
-  type ProductionPurpose, type ProductionBatch, type ProductionGroup
+  type ProductionPurpose, type ProductionBatch
 } from './app/services/farmCentralApi';
 
 type Tab = 'groups'|'inventory'|'purchases'|'consumption';
