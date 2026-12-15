@@ -54,10 +54,10 @@ export default function ProductionPage() {
 
   const batches = useGetProductionBatchesQuery();
   const groups = useGetProductionGroupsQuery();
-  // The API currently wraps each group as { group, activeAnimals }.
-  // Normalize that response and resolve the parent batch before rendering.
-  const productionGroups = useMemo(() => (groups.data ?? []).map((item) => {
-    const group = item.group;
+  // Support both the legacy wrapped response and the current flat API response.
+  const productionGroups = useMemo(() => (groups.data ?? []).flatMap((item) => {
+    const group = 'group' in item ? item.group : item;
+    if (!group) return [];
     const purposeLabels: Record<number, ProductionPurpose> = {
       1: 'Growing', 2: 'Fattening', 3: 'Breeding', 4: 'Gestating',
       5: 'Farrowing', 6: 'Lactating', 7: 'Weaning', 8: 'Finishing', 99: 'Other'
@@ -67,18 +67,18 @@ export default function ProductionPage() {
     };
     const purpose = typeof group.purpose === 'number'
       ? purposeLabels[group.purpose] ?? String(group.purpose)
-      : group.purpose;
+      : group.purpose ?? 'Other';
     const status = typeof group.status === 'number'
       ? statusLabels[group.status] ?? String(group.status)
-      : group.status;
+      : group.status ?? 'Active';
     const parentBatch = (batches.data ?? []).find((batch: ProductionBatch) => batch.id === group.batchId);
-    return {
+    return [{
       ...group,
       purpose,
       status,
-      batchNumber: parentBatch?.batchNumber ?? parentBatch?.name ?? '—',
-      memberCount: item.activeAnimals
-    };
+      batchNumber: group.batchNumber ?? parentBatch?.batchNumber ?? parentBatch?.name ?? '—',
+      memberCount: 'activeAnimals' in item ? item.activeAnimals : group.memberCount ?? 0
+    }];
   }), [groups.data, batches.data]);
   const livestock = useGetLivestockQuery({page:1,pageSize:100,status:'Active'});
   const products = useGetFeedProductsQuery();
