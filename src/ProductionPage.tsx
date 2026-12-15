@@ -1,0 +1,160 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  useAddGroupMemberMutation, useCreateFeedConsumptionMutation, useCreateFeedProductMutation,
+  useCreateFeedPurchaseMutation, useCreateFeedSupplierMutation, useCreateProductionBatchMutation,
+  useCreateProductionGroupMutation, useGetFeedConsumptionQuery, useGetFeedProductsQuery,
+  useGetFeedPurchasesQuery, useGetFeedStockQuery, useGetFeedSuppliersQuery,
+  useGetLivestockQuery, useGetProductionBatchesQuery, useGetProductionGroupsQuery,
+  type ProductionPurpose, type ProductionStage
+} from './app/services/farmCentralApi';
+
+type Tab = 'groups'|'inventory'|'purchases'|'consumption';
+const today = () => new Date().toISOString().slice(0,10);
+const purposes: ProductionPurpose[] = ['Growing','Fattening','Breeding','Gestating','Farrowing','Lactating','Weaning','Finishing','Other'];
+const stages: ProductionStage[] = ['Starter','Grower','Finisher','Breeder','Gestation','Lactation','Weaning','Maintenance','Other'];
+const money = (value:number) => new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:2}).format(value);
+
+export default function ProductionPage() {
+  const [tab,setTab] = useState<Tab>('groups');
+  const [message,setMessage] = useState('');
+  const [batchNumber,setBatchNumber] = useState('');
+  const [batchName,setBatchName] = useState('');
+  const [livestockType,setLivestockType] = useState('Cattle');
+  const [batchDate,setBatchDate] = useState(today());
+  const [groupBatch,setGroupBatch] = useState('');
+  const [groupNumber,setGroupNumber] = useState('');
+  const [groupName,setGroupName] = useState('');
+  const [purpose,setPurpose] = useState<ProductionPurpose>('Fattening');
+  const [groupDate,setGroupDate] = useState(today());
+  const [memberGroup,setMemberGroup] = useState('');
+  const [memberAnimal,setMemberAnimal] = useState('');
+  const [productName,setProductName] = useState('');
+  const [productBrand,setProductBrand] = useState('');
+  const [productUnit,setProductUnit] = useState('50');
+  const [supplierName,setSupplierName] = useState('');
+  const [supplierPhone,setSupplierPhone] = useState('');
+  const [purchaseProduct,setPurchaseProduct] = useState('');
+  const [purchaseSupplier,setPurchaseSupplier] = useState('');
+  const [purchaseRef,setPurchaseRef] = useState('');
+  const [purchaseDate,setPurchaseDate] = useState(today());
+  const [purchaseQty,setPurchaseQty] = useState('50');
+  const [packageCount,setPackageCount] = useState('1');
+  const [unitWeight,setUnitWeight] = useState('50');
+  const [price,setPrice] = useState('0');
+  const [discount,setDiscount] = useState('0');
+  const [delivery,setDelivery] = useState('0');
+  const [purchaseGroup,setPurchaseGroup] = useState('');
+  const [consumePurchase,setConsumePurchase] = useState('');
+  const [consumeGroup,setConsumeGroup] = useState('');
+  const [consumeQty,setConsumeQty] = useState('');
+  const [consumeDate,setConsumeDate] = useState(today());
+
+  const batches = useGetProductionBatchesQuery();
+  const groups = useGetProductionGroupsQuery();
+  const livestock = useGetLivestockQuery({page:1,pageSize:100,status:'Active'});
+  const products = useGetFeedProductsQuery();
+  const suppliers = useGetFeedSuppliersQuery();
+  const purchases = useGetFeedPurchasesQuery();
+  const stock = useGetFeedStockQuery();
+  const consumption = useGetFeedConsumptionQuery();
+  const [createBatch,{isLoading:createBatchLoading}] = useCreateProductionBatchMutation();
+  const [createGroup,{isLoading:createGroupLoading}] = useCreateProductionGroupMutation();
+  const [addMember,{isLoading:addMemberLoading}] = useAddGroupMemberMutation();
+  const [createProduct,{isLoading:createProductLoading}] = useCreateFeedProductMutation();
+  const [createSupplier,{isLoading:createSupplierLoading}] = useCreateFeedSupplierMutation();
+  const [createPurchase,{isLoading:createPurchaseLoading}] = useCreateFeedPurchaseMutation();
+  const [createConsumption,{isLoading:createConsumptionLoading}] = useCreateFeedConsumptionMutation();
+
+  const selectedPurchase = useMemo(()=>purchases.data?.find(x=>x.id===consumePurchase),[purchases.data,consumePurchase]);
+  const purchaseTotal = Math.max(0,Number(packageCount||0)*Number(price||0)-Number(discount||0)+Number(delivery||0));
+  const run = async (action:()=>Promise<unknown>,success:string) => {
+    setMessage('');
+    try { await action(); setMessage(success); }
+    catch(error) { const e=error as {data?:string|{title?:string;detail?:string}}; const d=e.data; setMessage(typeof d==='string'?d:(d?.detail||d?.title||'The request failed. Please check the fields and try again.')); }
+  };
+  const submit = (handler:(event:FormEvent<HTMLFormElement>)=>void) => (event:FormEvent<HTMLFormElement>) => { event.preventDefault(); handler(event); };
+
+  return <div className="production-page">
+    <div className="page-heading"><div><div className="eyebrow">FARM OPERATIONS</div><h1>Production & feed</h1><p>Organize livestock batches, production groups, feed purchases, and daily consumption.</p></div></div>
+    {message && <div className="alert alert-info py-2" role="status">{message}</div>}
+    <div className="row g-3 mb-3">
+      <div className="col-6 col-xl-3"><div className="stat-card"><span className="stat-label">Production batches</span><div className="stat-value">{batches.data?.length ?? '—'}</div><div className="stat-foot">Original batch records</div></div></div>
+      <div className="col-6 col-xl-3"><div className="stat-card"><span className="stat-label">Active groups</span><div className="stat-value">{groups.data?.filter(x=>x.status==='Active').length ?? '—'}</div><div className="stat-foot">Current production groups</div></div></div>
+      <div className="col-6 col-xl-3"><div className="stat-card"><span className="stat-label">Feed stock</span><div className="stat-value">{stock.data?.reduce((sum,x)=>sum+x.quantityOnHandKg,0).toLocaleString(undefined,{maximumFractionDigits:2}) ?? '—'} <small>kg</small></div><div className="stat-foot">Available inventory</div></div></div>
+      <div className="col-6 col-xl-3"><div className="stat-card"><span className="stat-label">Feed purchases</span><div className="stat-value">{purchases.data?.length ?? '—'}</div><div className="stat-foot">Purchase lots recorded</div></div></div>
+    </div>
+    <div className="production-tabs" role="tablist">
+      {([{id:'groups',label:'Production groups',icon:'bi-diagram-3'},{id:'inventory',label:'Feed inventory',icon:'bi-box-seam'},{id:'purchases',label:'Purchases',icon:'bi-receipt'},{id:'consumption',label:'Consumption',icon:'bi-basket2'}] as const).map(x=><button key={x.id} className={tab===x.id?'active':''} onClick={()=>setTab(x.id)} role="tab" aria-selected={tab===x.id}><i className={'bi '+x.icon}/>{x.label}</button>)}
+    </div>
+
+    {tab==='groups' && <div className="row g-3">
+      <div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Create a batch</h2><p>Keep the original livestock batch identity.</p></div></div>
+        <form onSubmit={submit(()=>run(()=>createBatch({batchNumber,name:batchName,livestockType,startDate:batchDate}).unwrap(),'Batch created.'))} className="production-form">
+          <label>Batch number<input className="form-control" required value={batchNumber} onChange={e=>setBatchNumber(e.target.value)} placeholder="e.g. CAT-2026-001"/></label>
+          <label>Batch name<input className="form-control" required value={batchName} onChange={e=>setBatchName(e.target.value)} placeholder="e.g. December cattle batch"/></label>
+          <label>Livestock type<select className="form-select" value={livestockType} onChange={e=>setLivestockType(e.target.value)}>{['Cattle','Goat','Pig','Poultry','Fish','Sheep','Horse','Other'].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Start date<input type="date" className="form-control" required value={batchDate} onChange={e=>setBatchDate(e.target.value)}/></label>
+          <button className="btn btn-success" disabled={createBatchLoading}>{createBatchLoading?'Saving…':'Create batch'}</button>
+        </form>
+      </section>
+      <section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Create a production group</h2><p>Split a batch into a purpose-specific group.</p></div></div>
+        <form onSubmit={submit(()=>run(()=>createGroup({batchId:groupBatch,groupNumber,name:groupName,purpose,startDate:groupDate}).unwrap(),'Production group created.'))} className="production-form">
+          <label>Parent batch<select className="form-select" required value={groupBatch} onChange={e=>setGroupBatch(e.target.value)}><option value="">Select batch</option>{(batches.data??[]).map(x=><option key={x.id} value={x.id}>{x.batchNumber} — {x.name}</option>)}</select></label>
+          <label>Group number<input className="form-control" required value={groupNumber} onChange={e=>setGroupNumber(e.target.value)} placeholder="e.g. FAT-001"/></label>
+          <label>Group name<input className="form-control" required value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="e.g. Fattening group A"/></label>
+          <label>Purpose<select className="form-select" value={purpose} onChange={e=>setPurpose(e.target.value as ProductionPurpose)}>{purposes.map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Start date<input type="date" className="form-control" required value={groupDate} onChange={e=>setGroupDate(e.target.value)}/></label>
+          <button className="btn btn-success" disabled={createGroupLoading||!groupBatch}>{createGroupLoading?'Saving…':'Create group'}</button>
+        </form>
+      </section></div>
+      <div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Assign livestock</h2><p>Add an active animal to a production group.</p></div></div>
+        <form onSubmit={submit(()=>run(()=>addMember({groupId:memberGroup,livestockId:memberAnimal,joinedOn:today()}).unwrap(),'Livestock assigned to group.'))} className="production-inline-form">
+          <select className="form-select" required value={memberGroup} onChange={e=>setMemberGroup(e.target.value)}><option value="">Select group</option>{(groups.data??[]).map(x=><option key={x.id} value={x.id}>{x.groupNumber} — {x.name}</option>)}</select>
+          <select className="form-select" required value={memberAnimal} onChange={e=>setMemberAnimal(e.target.value)}><option value="">Select livestock</option>{(livestock.data?.items??[]).map(x=><option key={x.id} value={x.id}>{x.tagNumber} — {x.name}</option>)}</select>
+          <button className="btn btn-success" disabled={addMemberLoading||!memberGroup||!memberAnimal}>{addMemberLoading?'Adding…':'Assign'}</button>
+        </form>
+        <div className="table-responsive mt-3"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Group</th><th>Batch</th><th>Purpose</th><th>Animals</th><th>Status</th></tr></thead><tbody>{(groups.data??[]).map(x=><tr key={x.id}><td><strong>{x.groupNumber}</strong><small>{x.name}</small></td><td>{x.batchNumber??'—'}</td><td>{x.purpose}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td></tr>)}{!groups.data?.length&&<tr><td colSpan={5} className="text-center text-secondary py-4">No production groups yet.</td></tr>}</tbody></table></div>
+      </section>
+      <section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Batch register</h2><p>Original batch records and current member counts.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Batch</th><th>Livestock</th><th>Start date</th><th>Members</th><th>Status</th></tr></thead><tbody>{(batches.data??[]).map(x=><tr key={x.id}><td><strong>{x.batchNumber}</strong><small>{x.name}</small></td><td>{x.livestockType}</td><td>{x.startDate}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td></tr>)}{!batches.data?.length&&<tr><td colSpan={5} className="text-center text-secondary py-4">No batches yet.</td></tr>}</tbody></table></div></section></div>
+    </div>}
+
+    {tab==='inventory' && <div className="row g-3">
+      <div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Add feed product</h2><p>Maintain a catalog of feeds used on the farm.</p></div></div><form className="production-form" onSubmit={submit(()=>run(()=>createProduct({name:productName,brand:productBrand||undefined,defaultUnitWeightKg:Number(productUnit)}).unwrap(),'Feed product added.'))}>
+        <label>Product name<input className="form-control" required value={productName} onChange={e=>setProductName(e.target.value)} placeholder="e.g. Cattle grower pellets"/></label>
+        <label>Brand<input className="form-control" value={productBrand} onChange={e=>setProductBrand(e.target.value)} placeholder="Optional"/></label>
+        <label>Default package weight (kg)<input type="number" min="0" step="0.001" className="form-control" value={productUnit} onChange={e=>setProductUnit(e.target.value)}/></label>
+        <button className="btn btn-success" disabled={createProductLoading}>{createProductLoading?'Saving…':'Add product'}</button>
+      </form></section>
+      <section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Add supplier</h2><p>Keep supplier contact details.</p></div></div><form className="production-form" onSubmit={submit(()=>run(()=>createSupplier({name:supplierName,phoneNumber:supplierPhone||undefined}).unwrap(),'Supplier added.'))}>
+        <label>Supplier name<input className="form-control" required value={supplierName} onChange={e=>setSupplierName(e.target.value)} placeholder="Supplier or store name"/></label>
+        <label>Phone number<input className="form-control" value={supplierPhone} onChange={e=>setSupplierPhone(e.target.value)} placeholder="Contact number"/></label>
+        <button className="btn btn-success" disabled={createSupplierLoading}>{createSupplierLoading?'Saving…':'Add supplier'}</button>
+      </form></section></div>
+      <div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Stock on hand</h2><p>Calculated from purchases, consumption, and adjustments.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Feed product</th><th>Brand</th><th className="text-end">Available (kg)</th></tr></thead><tbody>{(stock.data??[]).map(x=><tr key={x.id}><td><strong>{x.name}</strong></td><td>{x.brand??'—'}</td><td className="text-end fw-semibold">{x.quantityOnHandKg.toLocaleString(undefined,{maximumFractionDigits:3})}</td></tr>)}{!stock.data?.length&&<tr><td colSpan={3} className="text-center text-secondary py-4">No feed stock recorded.</td></tr>}</tbody></table></div></section>
+      <section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Feed catalog</h2><p>Registered feed products and suppliers.</p></div></div><div className="row g-3"><div className="col-12 col-md-6"><h3 className="production-subheading">Products</h3>{(products.data??[]).map(x=><div className="production-list-row" key={x.id}><span><strong>{x.name}</strong><small>{x.brand??'No brand'}</small></span><b>{x.defaultUnitWeightKg} kg/unit</b></div>)}</div><div className="col-12 col-md-6"><h3 className="production-subheading">Suppliers</h3>{(suppliers.data??[]).map(x=><div className="production-list-row" key={x.id}><span><strong>{x.name}</strong><small>{x.phoneNumber??'No contact'}</small></span><span className="production-status">{x.isActive?'Active':'Inactive'}</span></div>)}</div></div></section></div>
+    </div>}
+
+    {tab==='purchases' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Record feed purchase</h2><p>Each purchase creates a separate stock lot.</p></div></div><form className="production-form" onSubmit={submit(()=>run(()=>createPurchase({feedProductId:purchaseProduct,feedSupplierId:purchaseSupplier,purchaseReference:purchaseRef,purchaseDate,quantityPurchasedKg:Number(purchaseQty),packageCount:Number(packageCount),unitWeightKg:Number(unitWeight),pricePerPackage:Number(price),discountAmount:Number(discount),deliveryCost:Number(delivery),productionGroupId:purchaseGroup||undefined}).unwrap(),'Purchase recorded and stock updated.'))}>
+        <label>Feed product<select className="form-select" required value={purchaseProduct} onChange={e=>setPurchaseProduct(e.target.value)}><option value="">Select product</option>{(products.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <label>Supplier<select className="form-select" required value={purchaseSupplier} onChange={e=>setPurchaseSupplier(e.target.value)}><option value="">Select supplier</option>{(suppliers.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <label>Purchase reference<input className="form-control" required value={purchaseRef} onChange={e=>setPurchaseRef(e.target.value)} placeholder="Receipt or invoice no."/></label>
+        <label>Purchase date<input type="date" className="form-control" required value={purchaseDate} onChange={e=>setPurchaseDate(e.target.value)}/></label>
+        <div className="row g-2"><div className="col-6"><label>Quantity (kg)<input type="number" min="0.001" step="0.001" className="form-control" required value={purchaseQty} onChange={e=>setPurchaseQty(e.target.value)}/></label></div><div className="col-6"><label>Packages<input type="number" min="0.01" step="0.01" className="form-control" required value={packageCount} onChange={e=>setPackageCount(e.target.value)}/></label></div></div>
+        <label>Weight per package (kg)<input type="number" min="0.001" step="0.001" className="form-control" required value={unitWeight} onChange={e=>setUnitWeight(e.target.value)}/></label>
+        <div className="row g-2"><div className="col-6"><label>Price / package<input type="number" min="0" step="0.01" className="form-control" value={price} onChange={e=>setPrice(e.target.value)}/></label></div><div className="col-6"><label>Discount<input type="number" min="0" step="0.01" className="form-control" value={discount} onChange={e=>setDiscount(e.target.value)}/></label></div></div>
+        <label>Delivery cost<input type="number" min="0" step="0.01" className="form-control" value={delivery} onChange={e=>setDelivery(e.target.value)}/></label>
+        <label>Assign to group (optional)<select className="form-select" value={purchaseGroup} onChange={e=>setPurchaseGroup(e.target.value)}><option value="">General inventory</option>{(groups.data??[]).map(x=><option key={x.id} value={x.id}>{x.groupNumber} — {x.name}</option>)}</select></label>
+        <div className="purchase-total"><span>Purchase total</span><strong>{money(purchaseTotal)}</strong></div>
+        <button className="btn btn-success" disabled={createPurchaseLoading||!purchaseProduct||!purchaseSupplier}>{createPurchaseLoading?'Saving…':'Save purchase'}</button>
+      </form></section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Purchase history</h2><p>Track each purchase lot and its remaining quantity.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Purchase</th><th>Product / supplier</th><th>Date</th><th className="text-end">Remaining</th><th className="text-end">Total</th></tr></thead><tbody>{(purchases.data??[]).map(x=><tr key={x.id}><td><strong>{x.purchaseReference}</strong><small>{x.status}</small></td><td>{x.productName}<small>{x.supplierName}</small></td><td>{x.purchaseDate}</td><td className="text-end">{x.remainingKg.toLocaleString(undefined,{maximumFractionDigits:3})} kg</td><td className="text-end">{money(x.totalCost)}</td></tr>)}{!purchases.data?.length&&<tr><td colSpan={5} className="text-center text-secondary py-4">No purchases recorded.</td></tr>}</tbody></table></div></section></div></div>}
+
+    {tab==='consumption' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Record feed consumption</h2><p>Consumption is linked to a specific purchase lot and group.</p></div></div><form className="production-form" onSubmit={submit(()=>run(()=>createConsumption({feedProductId:selectedPurchase!.feedProductId,feedPurchaseId:consumePurchase,productionGroupId:consumeGroup,consumptionDate:consumeDate,quantityKg:Number(consumeQty)}).unwrap(),'Consumption recorded and stock reduced.'))}>
+        <label>Purchase lot<select className="form-select" required value={consumePurchase} onChange={e=>setConsumePurchase(e.target.value)}><option value="">Select available lot</option>{(purchases.data??[]).filter(x=>x.remainingKg>0).map(x=><option key={x.id} value={x.id}>{x.purchaseReference} — {x.productName} ({x.remainingKg} kg)</option>)}</select></label>
+        {selectedPurchase&&<div className="stock-available">Available from this lot <strong>{selectedPurchase.remainingKg.toLocaleString(undefined,{maximumFractionDigits:3})} kg</strong></div>}
+        <label>Production group<select className="form-select" required value={consumeGroup} onChange={e=>setConsumeGroup(e.target.value)}><option value="">Select group</option>{(groups.data??[]).map(x=><option key={x.id} value={x.id}>{x.groupNumber} — {x.name}</option>)}</select></label>
+        <label>Consumption date<input type="date" className="form-control" required value={consumeDate} onChange={e=>setConsumeDate(e.target.value)}/></label>
+        <label>Quantity consumed (kg)<input type="number" min="0.001" step="0.001" max={selectedPurchase?.remainingKg} className="form-control" required value={consumeQty} onChange={e=>setConsumeQty(e.target.value)}/></label>
+        <button className="btn btn-success" disabled={createConsumptionLoading||!selectedPurchase||!consumeGroup||Number(consumeQty)<=0||Number(consumeQty)>selectedPurchase.remainingKg}>{createConsumptionLoading?'Saving…':'Record consumption'}</button>
+      </form></section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Consumption history</h2><p>Feed used by each production group.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Date</th><th>Group</th><th>Feed / lot</th><th className="text-end">Quantity</th></tr></thead><tbody>{(consumption.data??[]).map(x=><tr key={x.id}><td>{x.consumptionDate}</td><td>{x.groupName??'—'}</td><td><strong>{x.productName}</strong><small>{x.purchaseReference}</small></td><td className="text-end">{x.quantityKg.toLocaleString(undefined,{maximumFractionDigits:3})} kg</td></tr>)}{!consumption.data?.length&&<tr><td colSpan={4} className="text-center text-secondary py-4">No consumption recorded.</td></tr>}</tbody></table></div></section></div></div>}
+  </div>;
+}
