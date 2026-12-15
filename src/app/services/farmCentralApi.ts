@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Existing RTK Query endpoints use untyped response payloads; shared API contracts are a follow-up. */
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
 export type LivestockStatus = 'Active' | 'Sold' | 'Deceased' | 'Transferred';
