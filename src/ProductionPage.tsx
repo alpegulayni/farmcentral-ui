@@ -107,7 +107,7 @@ export default function ProductionPage() {
         </form>
       </section></div>
       <div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Assign livestock</h2><p>Add an active animal to a production group.</p></div></div>
-        <form onSubmit={submit(()=>run(()=>addMember({groupId:memberGroup,livestockId:memberAnimal,joinedOn:today()}).unwrap(),'Livestock assigned to group.'))} className="production-inline-form">
+        <form onSubmit={submit(()=>run(()=>addMember({id:memberGroup,body:{livestockId:memberAnimal,joinedOn:today()}}).unwrap(),'Livestock assigned to group.'))} className="production-inline-form">
           <select className="form-select" required value={memberGroup} onChange={e=>setMemberGroup(e.target.value)}><option value="">Select group</option>{(groups.data??[]).map(x=><option key={x.id} value={x.id}>{x.groupNumber} — {x.name}</option>)}</select>
           <select className="form-select" required value={memberAnimal} onChange={e=>setMemberAnimal(e.target.value)}><option value="">Select livestock</option>{(livestock.data?.items??[]).map(x=><option key={x.id} value={x.id}>{x.tagNumber} — {x.name}</option>)}</select>
           <button className="btn btn-success" disabled={addMemberLoading||!memberGroup||!memberAnimal}>{addMemberLoading?'Adding…':'Assign'}</button>
