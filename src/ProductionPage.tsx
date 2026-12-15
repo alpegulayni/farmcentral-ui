@@ -5,7 +5,7 @@ import {
   useCreateProductionGroupMutation, useGetFeedConsumptionQuery, useGetFeedProductsQuery,
   useGetFeedPurchasesQuery, useGetFeedStockQuery, useGetFeedSuppliersQuery,
   useGetLivestockQuery, useGetProductionBatchesQuery, useGetProductionGroupsQuery,
-  type ProductionPurpose
+  type ProductionPurpose, type ProductionBatch, type ProductionGroup
 } from './app/services/farmCentralApi';
 
 type Tab = 'groups'|'inventory'|'purchases'|'consumption';
@@ -53,29 +53,28 @@ export default function ProductionPage() {
   const groups = useGetProductionGroupsQuery();
   // The API currently wraps each group as { group, activeAnimals }.
   // Normalize that response and resolve the parent batch before rendering.
-  const productionGroups = useMemo(() => (groups.data ?? []).map((item:any) => {
-    const group = item.group ?? item.Group ?? item;
-    const rawStatus = group.status ?? group.Status;
-    const rawPurpose = group.purpose ?? group.Purpose;
-    const status = typeof rawStatus === 'number'
-      ? ({1:'Active',2:'Paused',3:'Completed',4:'Archived'} as Record<number,string>)[rawStatus] ?? String(rawStatus)
-      : rawStatus;
-    const purpose = typeof rawPurpose === 'number'
-      ? ({1:'Growing',2:'Fattening',3:'Breeding',4:'Gestating',5:'Farrowing',6:'Lactating',7:'Weaning',8:'Finishing',99:'Other'} as Record<number,string>)[rawPurpose] ?? String(rawPurpose)
-      : rawPurpose;
-    const batchId = group.batchId ?? group.BatchId;
-    const parentBatch = (batches.data ?? []).find((batch:any) => batch.id === batchId);
+  const productionGroups = useMemo(() => (groups.data ?? []).map((item) => {
+    const group = item.group;
+    const purposeLabels: Record<number, ProductionPurpose> = {
+      1: 'Growing', 2: 'Fattening', 3: 'Breeding', 4: 'Gestating',
+      5: 'Farrowing', 6: 'Lactating', 7: 'Weaning', 8: 'Finishing', 99: 'Other'
+    };
+    const statusLabels: Record<number, string> = {
+      1: 'Active', 2: 'Paused', 3: 'Completed', 4: 'Archived'
+    };
+    const purpose = typeof group.purpose === 'number'
+      ? purposeLabels[group.purpose] ?? String(group.purpose)
+      : group.purpose;
+    const status = typeof group.status === 'number'
+      ? statusLabels[group.status] ?? String(group.status)
+      : group.status;
+    const parentBatch = (batches.data ?? []).find((batch: ProductionBatch) => batch.id === group.batchId);
     return {
       ...group,
-      id: group.id ?? group.Id,
-      batchId,
-      groupNumber: group.groupNumber ?? group.GroupNumber,
-      name: group.name ?? group.Name,
       purpose,
       status,
-      startDate: group.startDate ?? group.StartDate,
       batchNumber: parentBatch?.batchNumber ?? parentBatch?.name ?? '—',
-      memberCount: item.activeAnimals ?? item.ActiveAnimals ?? group.memberCount ?? 0
+      memberCount: item.activeAnimals
     };
   }), [groups.data, batches.data]);
   const livestock = useGetLivestockQuery({page:1,pageSize:100,status:'Active'});
