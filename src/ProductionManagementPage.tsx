@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Production API response DTOs are not yet centralized; keep the feature compiling until shared contracts are introduced. */
 import { useState } from 'react';
 import {
   useGetProductionBatchesQuery, useCreateProductionBatchMutation, useGetProductionGroupsQuery, useCreateProductionGroupMutation,
