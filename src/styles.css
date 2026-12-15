@@ -86,3 +86,30 @@
 .feeding-record-pill.completed{background:#173e32;color:#75dcae}
 .feeding-record-pill.scheduled{background:#1d3852;color:#8fc8f5}
 @media(max-width:767.98px){.feeding-toolbar{align-items:stretch;flex-direction:column}.feeding-toolbar>div:first-child{min-width:0;width:100%}.feeding-panel{padding:15px 12px}}
+
+/* Production and feed management */
+.production-tabs{display:flex;gap:6px;overflow-x:auto;padding:5px;margin:0 0 18px;border:1px solid var(--border);border-radius:10px;background:#142033}
+.production-tabs button{display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid transparent;border-radius:7px;background:transparent;color:#9eacc0;padding:10px 14px;font-size:11px;font-weight:650}
+.production-tabs button:hover{background:#223147;color:#e5edf6}
+.production-tabs button.active{background:#173e32;border-color:#286448;color:#75dcae}
+.production-form-card{padding:19px}
+.production-form{display:grid;gap:12px}
+.production-form label{display:grid;gap:6px;color:#b7c3d1;font-size:11px}
+.production-form .btn{margin-top:4px;justify-self:start}
+.production-inline-form{display:grid;grid-template-columns:1fr 1fr auto;gap:9px}
+.production-table{--bs-table-bg:transparent;--bs-table-color:#dce6ef;--bs-table-hover-bg:#1c2b40;font-size:11px;margin:0}
+.production-table th{color:#8495aa;font-size:9px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;border-bottom-color:#34445a;white-space:nowrap}
+.production-table td{border-bottom-color:#2b394c;vertical-align:middle}
+.production-table td strong,.production-table td small{display:block}
+.production-table td small{font-size:9px;color:#8292a7;margin-top:3px}
+.production-status{display:inline-block;padding:4px 8px;border-radius:20px;background:#173e32;color:#75dcae;font-size:9px;font-weight:700}
+.production-subheading{font:700 11px Manrope,sans-serif;color:#aebdce;text-transform:uppercase;letter-spacing:.05em;margin:0 0 9px}
+.production-list-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2b394c;font-size:10px;color:#aebdce}
+.production-list-row:last-child{border-bottom:0}
+.production-list-row strong,.production-list-row small{display:block}
+.production-list-row strong{font-size:11px;color:#e5edf6}
+.production-list-row small{font-size:9px;color:#8292a7;margin-top:3px}
+.production-list-row b{font-size:10px;color:#75dcae;white-space:nowrap}
+.purchase-total,.stock-available{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border:1px solid #286448;border-radius:8px;background:#173e32;color:#9ed9bb;font-size:11px}
+.purchase-total strong,.stock-available strong{font:700 15px Manrope,sans-serif;color:#8be0b5}
+@media(max-width:767.98px){.production-form-card{padding:15px 12px}.production-inline-form{grid-template-columns:1fr}.production-tabs button{padding:9px 11px}.production-tabs{margin-left:-2px;margin-right:-2px}}
