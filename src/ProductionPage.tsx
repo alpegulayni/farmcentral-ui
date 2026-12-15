@@ -131,7 +131,7 @@ export default function ProductionPage() {
           <label>Start date<input type="date" className="form-control" required value={batchDate} onChange={e=>setBatchDate(e.target.value)}/></label>
           <button className="btn btn-success" disabled={createBatchLoading}>{createBatchLoading?'Saving…':'Create batch'}</button>
         </form>
-      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Batch register</h2><p>Original batch records and current member counts.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Batch</th><th>Livestock</th><th>Start date</th><th>Members</th><th>Status</th><th>Action</th></tr></thead><tbody>{(batches.data??[]).map(x=><tr key={x.id}><td><strong>{x.batchNumber}</strong><small>{x.name}</small></td><td>{x.livestockType}</td><td>{x.startDate}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td><td><button type="button" className="btn btn-sm btn-outline-danger" onClick={()=>{if(window.confirm(`Archive batch ${x.batchNumber}? This removes its active batch membership but preserves historical records.`)) void run(()=>deleteBatch(x.id).unwrap(),'Batch archived.');}}>Remove</button></td></tr>)}{!batches.data?.length&&<tr><td colSpan={6} className="text-center text-secondary py-4">No batches yet.</td></tr>}</tbody></table></div></section></div></div>}
+      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Batch register</h2><p>Original batch records and current member counts.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table production-groups-table"><thead><tr><th>Batch</th><th>Livestock</th><th>Start date</th><th>Members</th><th>Status</th><th>Action</th></tr></thead><tbody>{(batches.data??[]).map(x=><tr key={x.id}><td><strong>{x.batchNumber}</strong><small>{x.name}</small></td><td>{x.livestockType}</td><td>{x.startDate}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td><td><button type="button" className="btn btn-sm btn-outline-danger" onClick={()=>{if(window.confirm(`Archive batch ${x.batchNumber}? This removes its active batch membership but preserves historical records.`)) void run(()=>deleteBatch(x.id).unwrap(),'Batch archived.');}}>Remove</button></td></tr>)}{!batches.data?.length&&<tr><td colSpan={6} className="text-center text-secondary py-4">No batches yet.</td></tr>}</tbody></table></div></section></div></div>}
       {productionView==='groups' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Create a production group</h2><p>Split a batch into a purpose-specific group.</p></div></div>
         <form onSubmit={submit(()=>run(()=>createGroup({batchId:groupBatch,groupNumber,name:groupName,purpose,startDate:groupDate}).unwrap(),'Production group created.'))} className="production-form">
           <label>Parent batch<select className="form-select" required value={groupBatch} onChange={e=>setGroupBatch(e.target.value)}><option value="">Select batch</option>{(batches.data??[]).map(x=><option key={x.id} value={x.id}>{x.batchNumber} — {x.name}</option>)}</select></label>
@@ -141,7 +141,7 @@ export default function ProductionPage() {
           <label>Start date<input type="date" className="form-control" required value={groupDate} onChange={e=>setGroupDate(e.target.value)}/></label>
           <button className="btn btn-success" disabled={createGroupLoading||!groupBatch}>{createGroupLoading?'Saving…':'Create group'}</button>
         </form>
-      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Production groups</h2><p>Current groups, purposes, and assigned animal counts.</p></div></div><div className="table-responsive mt-3"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Group</th><th>Batch</th><th>Purpose</th><th>Animals</th><th>Status</th><th>Actions</th></tr></thead><tbody>{productionGroups.map(x=><Fragment key={x.id}><tr><td><button type="button" className="btn btn-sm btn-link p-0 me-2" aria-expanded={expandedGroupId===x.id} onClick={()=>setExpandedGroupId(expandedGroupId===x.id?null:x.id)}>{expandedGroupId===x.id?'Hide livestock':'View livestock'}</button><strong>{x.groupNumber}</strong><small>{x.name}</small></td><td>{x.batchNumber??'—'}</td><td>{x.purpose}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td><td><button type="button" className="btn btn-sm btn-outline-danger" onClick={()=>{if(window.confirm(`Archive group ${x.groupNumber} and close its active livestock memberships? Historical records will be preserved.`)) void run(()=>deleteGroup(x.id).unwrap(),'Production group archived.');}}>Remove group</button></td></tr>{expandedGroupId===x.id&&<tr key={x.id+'-members'}><td colSpan={6}><GroupLivestockDetails groupId={x.id} onRemove={(member)=>{if(window.confirm(`Remove ${member.tagNumber} — ${member.name} from this group? The livestock record will be kept.`)) void run(()=>removeGroupMember({groupId:x.id,livestockId:member.livestockId}).unwrap(),'Livestock removed from group.');}}/></td></tr>}</Fragment>)}{!groups.data?.length&&<tr><td colSpan={6} className="text-center text-secondary py-4">No production groups yet.</td></tr>}</tbody></table></div>
+      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Production groups</h2><p>Current groups, purposes, and assigned animal counts.</p></div></div><div className="table-responsive mt-3"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Group</th><th>Batch</th><th>Purpose</th><th>Animals</th><th>Status</th><th>Actions</th></tr></thead><tbody>{productionGroups.map(x=><Fragment key={x.id}><tr><td><div className="production-group-identity"><button type="button" className="production-group-toggle" aria-expanded={expandedGroupId===x.id} onClick={()=>setExpandedGroupId(expandedGroupId===x.id?null:x.id)}>{expandedGroupId===x.id?'Hide livestock':'View livestock'}</button><div><strong>{x.groupNumber}</strong><small>{x.name}</small></div></div></td><td>{x.batchNumber??'—'}</td><td>{x.purpose}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td><td><button type="button" className="btn btn-sm btn-outline-danger" onClick={()=>{if(window.confirm(`Archive group ${x.groupNumber} and close its active livestock memberships? Historical records will be preserved.`)) void run(()=>deleteGroup(x.id).unwrap(),'Production group archived.');}}>Remove group</button></td></tr>{expandedGroupId===x.id&&<tr key={x.id+'-members'}><td colSpan={6}><GroupLivestockDetails groupId={x.id} onRemove={(member)=>{if(window.confirm(`Remove ${member.tagNumber} — ${member.name} from this group? The livestock record will be kept.`)) void run(()=>removeGroupMember({groupId:x.id,livestockId:member.livestockId}).unwrap(),'Livestock removed from group.');}}/></td></tr>}</Fragment>)}{!groups.data?.length&&<tr><td colSpan={6} className="text-center text-secondary py-4">No production groups yet.</td></tr>}</tbody></table></div>
       </section></div></div>}
       {productionView==='assignment' && <div className="row g-3"><div className="col-12 col-xl-8"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Assign livestock</h2><p>Add an active animal to a production group.</p></div></div>
         <form onSubmit={submit(()=>run(()=>addMember({id:memberGroup,body:{livestockId:memberAnimal,joinedOn:today()}}).unwrap(),'Livestock assigned to group.'))} className="production-inline-form">
@@ -196,26 +196,29 @@ export default function ProductionPage() {
 
 function GroupLivestockDetails({groupId,onRemove}:{groupId:string;onRemove:(member:ProductionGroupMember)=>void}) {
   const {data:members,isLoading,error}=useGetGroupMembersQuery(groupId);
-  if(isLoading) return <div className="text-secondary py-3">Loading group livestock…</div>;
-  if(error) return <div className="text-danger py-3">Unable to load this group's livestock.</div>;
-  return <div className="group-livestock-list">
-    <div className="d-flex justify-content-between align-items-center mb-2">
-      <strong>Livestock in this group</strong>
-      <span className="text-secondary small">{members?.length ?? 0} animals</span>
+  if(isLoading) return <div className="group-livestock-state">Loading livestock details…</div>;
+  if(error) return <div className="group-livestock-state error">Unable to load this group's livestock. Please refresh and try again.</div>;
+  return <section className="group-livestock-panel">
+    <div className="group-livestock-heading">
+      <div><strong>Assigned livestock</strong><small>Animals currently active in this group</small></div>
+      <span className="group-animal-count">{members?.length ?? 0} {(members?.length ?? 0) === 1 ? 'animal' : 'animals'}</span>
     </div>
     <div className="table-responsive">
-      <table className="table table-dark table-sm align-middle mb-0">
-        <thead><tr><th>Tag number</th><th>Name</th><th>Type</th><th>Current weight</th><th>Joined</th><th>Action</th></tr></thead>
+      <table className="table table-dark align-middle mb-0 group-livestock-table">
+        <thead><tr><th>Tag number</th><th>Livestock</th><th>Type / breed</th><th>Gender</th><th className="text-end">Current weight</th><th>Joined date</th><th className="text-end">Action</th></tr></thead>
         <tbody>
           {(members??[]).map(member=><tr key={member.id}>
-            <td>{member.tagNumber}</td><td>{member.name}</td><td>{member.type}</td>
-            <td>{member.currentWeight != null ? `${member.currentWeight.toLocaleString()} kg` : '—'}</td>
-            <td>{member.joinedOn}</td>
-            <td><button type="button" className="btn btn-sm btn-outline-danger" onClick={()=>onRemove(member)}>Remove</button></td>
+            <td><span className="livestock-tag">{member.tagNumber || 'No tag'}</span></td>
+            <td><strong className="livestock-name">{member.name || 'Unnamed livestock'}</strong></td>
+            <td><span>{member.type || '—'}</span>{member.breed && <small className="livestock-subdetail">{member.breed}</small>}</td>
+            <td>{member.gender || '—'}</td>
+            <td className="text-end"><strong className="livestock-weight">{member.currentWeight != null ? `${member.currentWeight.toLocaleString()} kg` : 'Not recorded'}</strong></td>
+            <td>{member.joinedOn || '—'}</td>
+            <td className="text-end"><button type="button" className="btn btn-sm btn-outline-danger" onClick={()=>onRemove(member)}>Remove</button></td>
           </tr>)}
-          {!members?.length&&<tr><td colSpan={6} className="text-center text-secondary py-3">No livestock assigned to this group.</td></tr>}
+          {!members?.length&&<tr><td colSpan={7} className="group-livestock-empty">No livestock assigned to this group yet.</td></tr>}
         </tbody>
       </table>
     </div>
-  </div>;
+  </section>;
 }

@@ -107,3 +107,33 @@
 .production-page .stat-card{min-height:112px;padding:14px 16px}
 .production-page .stat-value{font-size:23px}
 @media(max-width:575.98px){.production-page .production-tabs{gap:4px}.production-page .production-tabs button{flex:1;justify-content:center;padding:9px 8px;font-size:10px}.production-page .production-subnav button{flex:1 1 100%;min-width:0}}
+
+
+/* Production groups: clearer hierarchy, spacing and readable livestock details */
+.production-page .production-groups-table{min-width:760px;border-collapse:separate;border-spacing:0}
+.production-page .production-groups-table thead th{padding:13px 12px;color:#aebdd0;font-size:11px;font-weight:700;letter-spacing:.035em;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid #34445a}
+.production-page .production-groups-table tbody>tr:not(:has(.group-livestock-panel))>td{padding:15px 12px;border-bottom:1px solid rgba(125,146,172,.16);vertical-align:middle}
+.production-group-identity{display:flex;align-items:center;gap:13px;min-width:190px}
+.production-group-identity>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.production-group-identity strong{font-size:13px;color:#f1f5fa;line-height:1.35}
+.production-group-identity small{font-size:11px;color:#91a2b8;line-height:1.35}
+.production-group-toggle{border:1px solid #38516d;border-radius:6px;background:#1a2d43;color:#9dc7f2;font-size:10px;font-weight:700;padding:6px 9px;white-space:nowrap}
+.production-group-toggle:hover{background:#243d59;border-color:#52769c;color:#d6eaff}
+.group-livestock-panel{padding:18px 18px 14px;background:#142235;border:1px solid #31445d;border-radius:10px;margin:5px 0 8px}
+.group-livestock-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.group-livestock-heading>div{display:flex;flex-direction:column;gap:4px}
+.group-livestock-heading strong{font-size:13px;color:#f0f5fb}
+.group-livestock-heading small{font-size:10px;color:#91a2b8}
+.group-animal-count{padding:5px 9px;border-radius:20px;background:#1c3a35;color:#8ce0bb;font-size:10px;font-weight:700;white-space:nowrap}
+.production-page .group-livestock-table{min-width:780px}
+.production-page .group-livestock-table thead th{padding:10px 11px;color:#91a4ba;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #354960;white-space:nowrap}
+.production-page .group-livestock-table tbody td{padding:12px 11px;font-size:11px;color:#d6dfeb;border-bottom:1px solid rgba(125,146,172,.13);vertical-align:middle}
+.production-page .group-livestock-table tbody tr:last-child td{border-bottom:0}
+.livestock-tag{display:inline-block;padding:5px 8px;border:1px solid #3b526c;border-radius:5px;background:#1c3047;color:#b8d9fa;font-size:10px;font-weight:700;white-space:nowrap}
+.livestock-name{font-size:12px;color:#edf3fa}
+.livestock-subdetail{display:block;margin-top:4px;color:#8fa1b7;font-size:10px}
+.livestock-weight{color:#9be0bd;font-size:11px;white-space:nowrap}
+.group-livestock-empty{text-align:center!important;padding:22px!important;color:#91a2b8!important;font-size:11px!important}
+.group-livestock-state{padding:18px;color:#9eafc4;font-size:12px}
+.group-livestock-state.error{color:#f1a0a0}
+@media(max-width:767.98px){.group-livestock-panel{padding:13px 10px}.group-livestock-heading{align-items:flex-start}.production-group-identity{gap:8px}}
