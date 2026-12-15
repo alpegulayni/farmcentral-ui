@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   useGetProductionBatchesQuery, useCreateProductionBatchMutation, useGetProductionGroupsQuery, useCreateProductionGroupMutation,
   useGetFeedProductsQuery, useCreateFeedProductMutation, useGetFeedSuppliersQuery, useCreateFeedSupplierMutation,
-  useGetFeedStockQuery, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation, useGetFeedConsumptionQuery,
+  useGetFeedStockQuery, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation,
   useRecordFeedConsumptionMutation, useGetGroupCostSummaryQuery, useGetGroupExpensesQuery, useAddGroupExpenseMutation,
   useGetGroupValuationsQuery, useAddGroupValuationMutation, useGetLivestockQuery, useAddGroupMemberMutation,
 } from './app/services/farmCentralApi';
@@ -22,7 +22,6 @@ export default function ProductionManagementPage() {
   const {data:suppliers=[]}=useGetFeedSuppliersQuery();
   const {data:stock=[]}=useGetFeedStockQuery();
   const {data:purchases=[]}=useGetFeedPurchasesQuery();
-  const {data:consumption=[]}=useGetFeedConsumptionQuery();
   const {data:animals}=useGetLivestockQuery({page:1,pageSize:100});
   const [createBatch,{isLoading:batchBusy}]=useCreateProductionBatchMutation();
   const [createGroup,{isLoading:groupBusy}]=useCreateProductionGroupMutation();
