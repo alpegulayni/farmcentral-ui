@@ -185,7 +185,7 @@ export default function ProductionPage() {
         </div></div>}
       {productionView==='groups' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Create a production group</h2><p>Split a batch into a purpose-specific group.</p></div></div>
         <form onSubmit={submit(()=>run(()=>createGroup({batchId:groupBatch,name:groupName,purpose,startDate:groupDate}).unwrap(),'Production group created.'))} className="production-form">
-          <label>Source Stock-In<select className="form-select" required value={groupBatch} onChange={e=>setGroupBatch(e.target.value)}><option value="">Select batch</option>{(batches.data??[]).map(x=><option key={x.id} value={x.id}>{x.batchNumber} — {x.name}</option>)}</select></label>
+          <label>Source Stock-In<select className="form-select" required value={groupBatch} onChange={e=>setGroupBatch(e.target.value)}><option value="">Select batch</option>{(batches.data??[]).filter(x=>x.status==='Active').map(x=><option key={x.id} value={x.id}>{x.batchNumber} — {x.name}</option>)}</select></label>
           <label>Group name<input className="form-control" required value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="e.g. Fattening group A"/></label>
           <label>Purpose<select className="form-select" value={purpose} onChange={e=>setPurpose(e.target.value as ProductionPurpose)}>{purposes.map(x=><option key={x}>{x}</option>)}</select></label>
           <label>Start date<input type="date" className="form-control" required value={groupDate} onChange={e=>setGroupDate(e.target.value)}/></label>
