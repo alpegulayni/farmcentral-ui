@@ -244,4 +244,22 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, useGetFeedingRecordsQuery, useCreateFeedingRecordMutation, useGetHeatRecordsQuery, useCreateHeatRecordMutation, useGetBreedingRecordsQuery, useCreateBreedingRecordMutation, useGetProductionBatchesQuery, useCreateProductionBatchMutation, useGetProductionGroupsQuery, useCreateProductionGroupMutation, useGetGroupMembersQuery, useAddGroupMemberMutation, useTransferGroupMemberMutation, useRecordProductionStageMutation, useGetFeedProductsQuery, useCreateFeedProductMutation, useGetFeedSuppliersQuery, useCreateFeedSupplierMutation, useGetFeedStockQuery, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation, useGetFeedConsumptionQuery, useRecordFeedConsumptionMutation, useGetGroupExpensesQuery, useAddGroupExpenseMutation, useGetGroupCostSummaryQuery, useGetGroupValuationsQuery, useAddGroupValuationMutation } = farmCentralApi;
+export const {
+  useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation,
+  useUpdateLivestockMutation, useUploadLivestockPhotoMutation,
+  useGetHealthRecordsQuery, useCreateHealthRecordMutation,
+  useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation,
+  useGetFeedingRecordsQuery, useCreateFeedingRecordMutation,
+  useGetHeatRecordsQuery, useCreateHeatRecordMutation,
+  useGetBreedingRecordsQuery, useCreateBreedingRecordMutation,
+  useGetProductionBatchesQuery, useCreateProductionBatchMutation,
+  useGetProductionGroupsQuery, useCreateProductionGroupMutation,
+  useGetGroupMembersQuery, useAddGroupMemberMutation,
+  useTransferGroupMemberMutation, useRecordProductionStageMutation,
+  useGetFeedProductsQuery, useCreateFeedProductMutation,
+  useGetFeedSuppliersQuery, useCreateFeedSupplierMutation,
+  useGetFeedStockQuery, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation,
+  useGetFeedConsumptionQuery, useRecordFeedConsumptionMutation,
+  useGetGroupExpensesQuery, useAddGroupExpenseMutation,
+  useGetGroupCostSummaryQuery, useGetGroupValuationsQuery, useAddGroupValuationMutation
+} = farmCentralApi;
