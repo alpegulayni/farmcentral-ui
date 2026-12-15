@@ -86,3 +86,24 @@
 .feeding-record-pill.completed{background:#173e32;color:#75dcae}
 .feeding-record-pill.scheduled{background:#1d3852;color:#8fc8f5}
 @media(max-width:767.98px){.feeding-toolbar{align-items:stretch;flex-direction:column}.feeding-toolbar>div:first-child{min-width:0;width:100%}.feeding-panel{padding:15px 12px}}
+
+
+/* Production & feed workspace navigation */
+.production-page .production-tabs{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px;margin:0 0 16px;border:1px solid var(--border);border-radius:10px;background:#131f30}
+.production-page .production-tabs button{display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid transparent;border-radius:7px;background:transparent;color:#9eacbf;font-size:12px;font-weight:600;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.production-page .production-tabs button i{font-size:14px}
+.production-page .production-tabs button:hover{background:#223147;color:#e8f0f8}
+.production-page .production-tabs button.active{background:#173e32;border-color:#286448;color:#75dcae}
+.production-page .production-subnav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 17px;padding:0}
+.production-page .production-subnav button{display:flex;align-items:center;gap:11px;min-width:190px;padding:11px 14px;text-align:left;border:1px solid var(--border);border-radius:9px;background:#152235;color:#9eacbf;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.production-page .production-subnav button>i{font-size:16px;color:#8da0b8}
+.production-page .production-subnav button span{display:flex;flex-direction:column;gap:3px}
+.production-page .production-subnav button strong{font-size:11px;font-weight:700;color:inherit}
+.production-page .production-subnav button small{font-size:9px;color:#8191a6}
+.production-page .production-subnav button:hover{background:#1d2d42;border-color:#40536d;color:#edf4fb}
+.production-page .production-subnav button.active{background:#17392f;border-color:#286448;color:#75dcae}
+.production-page .production-subnav button.active>i{color:#75dcae}
+.production-page .production-form-card{height:100%;margin-top:0!important}
+.production-page .stat-card{min-height:112px;padding:14px 16px}
+.production-page .stat-value{font-size:23px}
+@media(max-width:575.98px){.production-page .production-tabs{gap:4px}.production-page .production-tabs button{flex:1;justify-content:center;padding:9px 8px;font-size:10px}.production-page .production-subnav button{flex:1 1 100%;min-width:0}}

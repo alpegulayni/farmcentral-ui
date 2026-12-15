@@ -15,6 +15,7 @@ const money = (value:number) => new Intl.NumberFormat('en-PH',{style:'currency',
 
 export default function ProductionPage() {
   const [tab,setTab] = useState<Tab>('groups');
+  const [productionView,setProductionView] = useState<'batches'|'groups'|'assignment'>('batches');
   const [message,setMessage] = useState('');
   const [batchNumber,setBatchNumber] = useState('');
   const [batchName,setBatchName] = useState('');
@@ -86,8 +87,11 @@ export default function ProductionPage() {
       {([{id:'groups',label:'Production groups',icon:'bi-diagram-3'},{id:'inventory',label:'Feed inventory',icon:'bi-box-seam'},{id:'purchases',label:'Purchases',icon:'bi-receipt'},{id:'consumption',label:'Consumption',icon:'bi-basket2'}] as const).map(x=><button key={x.id} className={tab===x.id?'active':''} onClick={()=>setTab(x.id)} role="tab" aria-selected={tab===x.id}><i className={'bi '+x.icon}/>{x.label}</button>)}
     </div>
 
-    {tab==='groups' && <div className="row g-3">
-      <div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Create a batch</h2><p>Keep the original livestock batch identity.</p></div></div>
+    {tab==='groups' && <>
+      <div className="production-subnav" role="tablist" aria-label="Production management">
+      {([{id:'batches',label:'Batches',icon:'bi-boxes',description:'Create and review livestock batches'},{id:'groups',label:'Groups',icon:'bi-diagram-3',description:'Create and review production groups'},{id:'assignment',label:'Assign livestock',icon:'bi-person-plus',description:'Add animals to a production group'}] as const).map(x=><button key={x.id} className={productionView===x.id?'active':''} onClick={()=>setProductionView(x.id)} role="tab" aria-selected={productionView===x.id}><i className={'bi '+x.icon}/><span><strong>{x.label}</strong><small>{x.description}</small></span></button>)}
+    </div>
+      {productionView==='batches' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Create a batch</h2><p>Keep the original livestock batch identity.</p></div></div>
         <form onSubmit={submit(()=>run(()=>createBatch({batchNumber,name:batchName,livestockType,startDate:batchDate}).unwrap(),'Batch created.'))} className="production-form">
           <label>Batch number<input className="form-control" required value={batchNumber} onChange={e=>setBatchNumber(e.target.value)} placeholder="e.g. CAT-2026-001"/></label>
           <label>Batch name<input className="form-control" required value={batchName} onChange={e=>setBatchName(e.target.value)} placeholder="e.g. December cattle batch"/></label>
@@ -95,8 +99,8 @@ export default function ProductionPage() {
           <label>Start date<input type="date" className="form-control" required value={batchDate} onChange={e=>setBatchDate(e.target.value)}/></label>
           <button className="btn btn-success" disabled={createBatchLoading}>{createBatchLoading?'Saving…':'Create batch'}</button>
         </form>
-      </section>
-      <section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Create a production group</h2><p>Split a batch into a purpose-specific group.</p></div></div>
+      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Batch register</h2><p>Original batch records and current member counts.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Batch</th><th>Livestock</th><th>Start date</th><th>Members</th><th>Status</th></tr></thead><tbody>{(batches.data??[]).map(x=><tr key={x.id}><td><strong>{x.batchNumber}</strong><small>{x.name}</small></td><td>{x.livestockType}</td><td>{x.startDate}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td></tr>)}{!batches.data?.length&&<tr><td colSpan={5} className="text-center text-secondary py-4">No batches yet.</td></tr>}</tbody></table></div></section></div></div>}
+      {productionView==='groups' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Create a production group</h2><p>Split a batch into a purpose-specific group.</p></div></div>
         <form onSubmit={submit(()=>run(()=>createGroup({batchId:groupBatch,groupNumber,name:groupName,purpose,startDate:groupDate}).unwrap(),'Production group created.'))} className="production-form">
           <label>Parent batch<select className="form-select" required value={groupBatch} onChange={e=>setGroupBatch(e.target.value)}><option value="">Select batch</option>{(batches.data??[]).map(x=><option key={x.id} value={x.id}>{x.batchNumber} — {x.name}</option>)}</select></label>
           <label>Group number<input className="form-control" required value={groupNumber} onChange={e=>setGroupNumber(e.target.value)} placeholder="e.g. FAT-001"/></label>
@@ -105,17 +109,16 @@ export default function ProductionPage() {
           <label>Start date<input type="date" className="form-control" required value={groupDate} onChange={e=>setGroupDate(e.target.value)}/></label>
           <button className="btn btn-success" disabled={createGroupLoading||!groupBatch}>{createGroupLoading?'Saving…':'Create group'}</button>
         </form>
-      </section></div>
-      <div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Assign livestock</h2><p>Add an active animal to a production group.</p></div></div>
+      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Production groups</h2><p>Current groups, purposes, and assigned animal counts.</p></div></div><div className="table-responsive mt-3"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Group</th><th>Batch</th><th>Purpose</th><th>Animals</th><th>Status</th></tr></thead><tbody>{(groups.data??[]).map(x=><tr key={x.id}><td><strong>{x.groupNumber}</strong><small>{x.name}</small></td><td>{x.batchNumber??'—'}</td><td>{x.purpose}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td></tr>)}{!groups.data?.length&&<tr><td colSpan={5} className="text-center text-secondary py-4">No production groups yet.</td></tr>}</tbody></table></div>
+      </section></div></div>}
+      {productionView==='assignment' && <div className="row g-3"><div className="col-12 col-xl-8"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Assign livestock</h2><p>Add an active animal to a production group.</p></div></div>
         <form onSubmit={submit(()=>run(()=>addMember({id:memberGroup,body:{livestockId:memberAnimal,joinedOn:today()}}).unwrap(),'Livestock assigned to group.'))} className="production-inline-form">
           <select className="form-select" required value={memberGroup} onChange={e=>setMemberGroup(e.target.value)}><option value="">Select group</option>{(groups.data??[]).map(x=><option key={x.id} value={x.id}>{x.groupNumber} — {x.name}</option>)}</select>
           <select className="form-select" required value={memberAnimal} onChange={e=>setMemberAnimal(e.target.value)}><option value="">Select livestock</option>{(livestock.data?.items??[]).map(x=><option key={x.id} value={x.id}>{x.tagNumber} — {x.name}</option>)}</select>
           <button className="btn btn-success" disabled={addMemberLoading||!memberGroup||!memberAnimal}>{addMemberLoading?'Adding…':'Assign'}</button>
         </form>
-        <div className="table-responsive mt-3"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Group</th><th>Batch</th><th>Purpose</th><th>Animals</th><th>Status</th></tr></thead><tbody>{(groups.data??[]).map(x=><tr key={x.id}><td><strong>{x.groupNumber}</strong><small>{x.name}</small></td><td>{x.batchNumber??'—'}</td><td>{x.purpose}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td></tr>)}{!groups.data?.length&&<tr><td colSpan={5} className="text-center text-secondary py-4">No production groups yet.</td></tr>}</tbody></table></div>
-      </section>
-      <section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Batch register</h2><p>Original batch records and current member counts.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Batch</th><th>Livestock</th><th>Start date</th><th>Members</th><th>Status</th></tr></thead><tbody>{(batches.data??[]).map(x=><tr key={x.id}><td><strong>{x.batchNumber}</strong><small>{x.name}</small></td><td>{x.livestockType}</td><td>{x.startDate}</td><td>{x.memberCount}</td><td><span className="production-status">{x.status}</span></td></tr>)}{!batches.data?.length&&<tr><td colSpan={5} className="text-center text-secondary py-4">No batches yet.</td></tr>}</tbody></table></div></section></div>
-    </div>}
+        </section></div></div>}
+    </>}
 
     {tab==='inventory' && <div className="row g-3">
       <div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Add feed product</h2><p>Maintain a catalog of feeds used on the farm.</p></div></div><form className="production-form" onSubmit={submit(()=>run(()=>createProduct({name:productName,brand:productBrand||undefined,defaultUnitWeightKg:Number(productUnit)}).unwrap(),'Feed product added.'))}>
