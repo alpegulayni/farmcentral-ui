@@ -259,8 +259,10 @@ function GroupLivestockDetails({groupId,batchId,onRemove}:{groupId:string;batchI
   const addSelected=async()=>{
     setAddError('');
     try {
-      for(const livestockId of selectedLivestockIds) await addGroupMember({id:groupId,body:{livestockId,joinedOn:today()}}).unwrap();
-      setSelectedLivestockIds([]);
+      for(const livestockId of selectedLivestockIds) {
+        await addGroupMember({id:groupId,body:{livestockId,joinedOn:today()}}).unwrap();
+        setSelectedLivestockIds(current=>current.filter(id=>id!==livestockId));
+      }
     } catch(error) {
       const e=error as {data?:string|{title?:string;detail?:string}};
       const d=e.data;
