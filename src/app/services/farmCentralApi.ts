@@ -127,17 +127,6 @@ export interface CreateLivestockRequest {
   photo?: File;
 }
 
-export type ProductionPurpose = 'Growing'|'Fattening'|'Breeding'|'Gestating'|'Farrowing'|'Lactating'|'Weaning'|'Finishing'|'Other';
-export type ProductionStage = 'Starter'|'Grower'|'Finisher'|'Breeder'|'Gestation'|'Lactation'|'Weaning'|'Maintenance'|'Other';
-export interface ProductionBatch { id:string; batchNumber:string; name:string; livestockType:string; startDate:string; endDate?:string|null; status:string; notes?:string|null; memberCount:number; }
-export interface ProductionGroup { id:string; batchId:string; groupNumber:string; name:string; livestockType:string; purpose:ProductionPurpose; status:string; startDate:string; endDate?:string|null; notes?:string|null; memberCount:number; batchNumber?:string|null; }
-export interface FeedProduct { id:string; name:string; brand?:string|null; description?:string|null; defaultUnitWeightKg:number; isActive:boolean; }
-export interface FeedSupplier { id:string; name:string; contactPerson?:string|null; phoneNumber?:string|null; email?:string|null; address?:string|null; isActive:boolean; notes?:string|null; }
-export interface FeedPurchase { id:string; feedProductId:string; productName?:string|null; feedSupplierId:string; supplierName?:string|null; batchId?:string|null; productionGroupId?:string|null; productionStage?:ProductionStage|null; purchaseReference:string; purchaseDate:string; quantityPurchasedKg:number; packageCount:number; unitWeightKg:number; pricePerPackage:number; discountAmount:number; deliveryCost:number; totalCost:number; firstConsumedOn?:string|null; lastConsumedOn?:string|null; depletedOn?:string|null; status:string; notes?:string|null; remainingKg:number; }
-export interface FeedStock { id:string; name:string; brand?:string|null; quantityOnHandKg:number; }
-export interface FeedConsumption { id:string; feedProductId:string; feedPurchaseId:string; productionGroupId:string; livestockId?:string|null; consumptionDate:string; quantityKg:number; productName?:string|null; purchaseReference?:string|null; groupName?:string|null; recordedBy?:string|null; notes?:string|null; }
-
-
 const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
 export const farmCentralApi = createApi({
@@ -145,29 +134,6 @@ export const farmCentralApi = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: baseUrl.replace(/\/$/, '') }),
   tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment', 'FeedingRecord', 'HeatRecord', 'BreedingRecord', 'Production', 'Feed'],
   endpoints: (builder) => ({
-
-    getProductionBatches: builder.query<any[], void>({ query: () => '/api/v1/production/batches', providesTags: ['Production'] }),
-    createProductionBatch: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/batches', method: 'POST', body }), invalidatesTags: ['Production'] }),
-    getProductionGroups: builder.query<any[], string | void>({ query: batchId => ({ url: '/api/v1/production/groups', params: batchId ? { batchId } : undefined }), providesTags: ['Production'] }),
-    createProductionGroup: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/groups', method: 'POST', body }), invalidatesTags: ['Production'] }),
-    getGroupMembers: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/members`, providesTags: ['Production'] }),
-    addGroupMember: builder.mutation<void, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/members`, method: 'POST', body }), invalidatesTags: ['Production'] }),
-    transferGroupMember: builder.mutation<void, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/transfers`, method: 'POST', body }), invalidatesTags: ['Production'] }),
-    recordProductionStage: builder.mutation<any, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/stages`, method: 'POST', body }), invalidatesTags: ['Production'] }),
-    getFeedProducts: builder.query<any[], void>({ query: () => '/api/v1/production/feed/products', providesTags: ['Feed'] }),
-    createFeedProduct: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/products', method: 'POST', body }), invalidatesTags: ['Feed'] }),
-    getFeedSuppliers: builder.query<any[], void>({ query: () => '/api/v1/production/feed/suppliers', providesTags: ['Feed'] }),
-    createFeedSupplier: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/suppliers', method: 'POST', body }), invalidatesTags: ['Feed'] }),
-    getFeedStock: builder.query<any[], void>({ query: () => '/api/v1/production/feed/stock', providesTags: ['Feed'] }),
-    getFeedPurchases: builder.query<any[], void>({ query: () => '/api/v1/production/feed/purchases', providesTags: ['Feed'] }),
-    createFeedPurchase: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/purchases', method: 'POST', body }), invalidatesTags: ['Feed','Production'] }),
-    getFeedConsumption: builder.query<any[], string | void>({ query: groupId => ({ url: '/api/v1/production/feed/consumption', params: groupId ? { groupId } : undefined }), providesTags: ['Feed'] }),
-    recordFeedConsumption: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/consumption', method: 'POST', body }), invalidatesTags: ['Feed','Production'] }),
-    getGroupExpenses: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/expenses`, providesTags: ['Production'] }),
-    addGroupExpense: builder.mutation<any, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/expenses`, method: 'POST', body }), invalidatesTags: ['Production'] }),
-    getGroupCostSummary: builder.query<any, string>({ query: id => `/api/v1/production/groups/${id}/cost-summary`, providesTags: ['Production'] }),
-    getGroupValuations: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/valuations`, providesTags: ['Production'] }),
-    addGroupValuation: builder.mutation<any, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/valuations`, method: 'POST', body }), invalidatesTags: ['Production'] }),
 
     getProductionBatches: builder.query<ProductionBatch[], void>({ query: () => '/api/v1/production/batches', providesTags: ['Production'] }),
     createProductionBatch: builder.mutation<ProductionBatch, { batchNumber:string; name:string; livestockType:string; startDate:string; notes?:string }>({ query: (body) => ({ url:'/api/v1/production/batches', method:'POST', body }), invalidatesTags:['Production'] }),
@@ -259,7 +225,5 @@ export const farmCentralApi = createApi({
     }),
   }),
 });
-
-export const { useGetProductionBatchesQuery, useCreateProductionBatchMutation, useGetProductionGroupsQuery, useCreateProductionGroupMutation, useAddGroupMemberMutation, useGetFeedProductsQuery, useCreateFeedProductMutation, useGetFeedSuppliersQuery, useCreateFeedSupplierMutation, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation, useGetFeedStockQuery, useGetFeedConsumptionQuery, useRecordFeedConsumptionMutation } = farmCentralApi;
 
 export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, useGetFeedingRecordsQuery, useCreateFeedingRecordMutation, useGetHeatRecordsQuery, useCreateHeatRecordMutation, useGetBreedingRecordsQuery, useCreateBreedingRecordMutation, useGetProductionBatchesQuery, useCreateProductionBatchMutation, useGetProductionGroupsQuery, useCreateProductionGroupMutation, useGetGroupMembersQuery, useAddGroupMemberMutation, useTransferGroupMemberMutation, useRecordProductionStageMutation, useGetFeedProductsQuery, useCreateFeedProductMutation, useGetFeedSuppliersQuery, useCreateFeedSupplierMutation, useGetFeedStockQuery, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation, useGetFeedConsumptionQuery, useRecordFeedConsumptionMutation, useGetGroupExpensesQuery, useAddGroupExpenseMutation, useGetGroupCostSummaryQuery, useGetGroupValuationsQuery, useAddGroupValuationMutation } = farmCentralApi;
