@@ -127,6 +127,8 @@ export interface CreateLivestockRequest {
   photo?: File;
 }
 
+
+
 const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
 export const farmCentralApi = createApi({
@@ -135,20 +137,51 @@ export const farmCentralApi = createApi({
   tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment', 'FeedingRecord', 'HeatRecord', 'BreedingRecord', 'Production', 'Feed'],
   endpoints: (builder) => ({
 
-    getProductionBatches: builder.query<ProductionBatch[], void>({ query: () => '/api/v1/production/batches', providesTags: ['Production'] }),
-    createProductionBatch: builder.mutation<ProductionBatch, { batchNumber:string; name:string; livestockType:string; startDate:string; notes?:string }>({ query: (body) => ({ url:'/api/v1/production/batches', method:'POST', body }), invalidatesTags:['Production'] }),
-    getProductionGroups: builder.query<ProductionGroup[], { batchId?:string }|void>({ query: (params) => ({ url:'/api/v1/production/groups', params:params || undefined }), providesTags:['Production'] }),
-    createProductionGroup: builder.mutation<ProductionGroup, { batchId:string; groupNumber:string; name:string; purpose:ProductionPurpose; startDate:string; notes?:string }>({ query: (body) => ({ url:'/api/v1/production/groups', method:'POST', body }), invalidatesTags:['Production'] }),
-    addGroupMember: builder.mutation<void, { groupId:string; livestockId:string; joinedOn:string; notes?:string }>({ query: ({groupId,...body}) => ({ url:`/api/v1/production/groups/${groupId}/members`, method:'POST', body }), invalidatesTags:['Production'] }),
-    getFeedProducts: builder.query<FeedProduct[], void>({ query: () => '/api/v1/production/feed/products', providesTags:['Feed'] }),
-    createFeedProduct: builder.mutation<FeedProduct, { name:string; brand?:string; description?:string; defaultUnitWeightKg:number }>({ query: (body) => ({ url:'/api/v1/production/feed/products', method:'POST', body }), invalidatesTags:['Feed'] }),
-    getFeedSuppliers: builder.query<FeedSupplier[], void>({ query: () => '/api/v1/production/feed/suppliers', providesTags:['Feed'] }),
-    createFeedSupplier: builder.mutation<FeedSupplier, { name:string; contactPerson?:string; phoneNumber?:string; email?:string; address?:string; notes?:string }>({ query: (body) => ({ url:'/api/v1/production/feed/suppliers', method:'POST', body }), invalidatesTags:['Feed'] }),
-    getFeedPurchases: builder.query<FeedPurchase[], void>({ query: () => '/api/v1/production/feed/purchases', providesTags:['Feed'] }),
-    createFeedPurchase: builder.mutation<FeedPurchase, { feedProductId:string; feedSupplierId:string; batchId?:string; productionGroupId?:string; productionStage?:ProductionStage; purchaseReference:string; purchaseDate:string; quantityPurchasedKg:number; packageCount:number; unitWeightKg:number; pricePerPackage:number; discountAmount:number; deliveryCost:number; notes?:string }>({ query: (body) => ({ url:'/api/v1/production/feed/purchases', method:'POST', body }), invalidatesTags:['Feed'] }),
-    getFeedStock: builder.query<FeedStock[], void>({ query: () => '/api/v1/production/feed/stock', providesTags:['Feed'] }),
-    getFeedConsumption: builder.query<FeedConsumption[], { groupId?:string }|void>({ query: (params) => ({ url:'/api/v1/production/feed/consumption', params:params || undefined }), providesTags:['Feed'] }),
-    createFeedConsumption: builder.mutation<FeedConsumption, { feedProductId:string; feedPurchaseId:string; productionGroupId:string; consumptionDate:string; quantityKg:number; livestockId?:string; recordedBy?:string; notes?:string }>({ query: (body) => ({ url:'/api/v1/production/feed/consumption', method:'POST', body }), invalidatesTags:['Feed','Production'] }),
+    getProductionBatches: builder.query<any[], void>({ query: () => '/api/v1/production/batches', providesTags: ['Production'] }),
+    createProductionBatch: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/batches', method: 'POST', body }), invalidatesTags: ['Production'] }),
+    getProductionGroups: builder.query<any[], string | void>({ query: batchId => ({ url: '/api/v1/production/groups', params: batchId ? { batchId } : undefined }), providesTags: ['Production'] }),
+    createProductionGroup: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/groups', method: 'POST', body }), invalidatesTags: ['Production'] }),
+    getGroupMembers: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/members`, providesTags: ['Production'] }),
+    addGroupMember: builder.mutation<void, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/members`, method: 'POST', body }), invalidatesTags: ['Production'] }),
+    transferGroupMember: builder.mutation<void, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/transfers`, method: 'POST', body }), invalidatesTags: ['Production'] }),
+    recordProductionStage: builder.mutation<any, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/stages`, method: 'POST', body }), invalidatesTags: ['Production'] }),
+    getFeedProducts: builder.query<any[], void>({ query: () => '/api/v1/production/feed/products', providesTags: ['Feed'] }),
+    createFeedProduct: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/products', method: 'POST', body }), invalidatesTags: ['Feed'] }),
+    getFeedSuppliers: builder.query<any[], void>({ query: () => '/api/v1/production/feed/suppliers', providesTags: ['Feed'] }),
+    createFeedSupplier: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/suppliers', method: 'POST', body }), invalidatesTags: ['Feed'] }),
+    getFeedStock: builder.query<any[], void>({ query: () => '/api/v1/production/feed/stock', providesTags: ['Feed'] }),
+    getFeedPurchases: builder.query<any[], void>({ query: () => '/api/v1/production/feed/purchases', providesTags: ['Feed'] }),
+    createFeedPurchase: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/purchases', method: 'POST', body }), invalidatesTags: ['Feed','Production'] }),
+    getFeedConsumption: builder.query<any[], string | void>({ query: groupId => ({ url: '/api/v1/production/feed/consumption', params: groupId ? { groupId } : undefined }), providesTags: ['Feed'] }),
+    recordFeedConsumption: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/consumption', method: 'POST', body }), invalidatesTags: ['Feed','Production'] }),
+    getGroupExpenses: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/expenses`, providesTags: ['Production'] }),
+    addGroupExpense: builder.mutation<any, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/expenses`, method: 'POST', body }), invalidatesTags: ['Production'] }),
+    getGroupCostSummary: builder.query<any, string>({ query: id => `/api/v1/production/groups/${id}/cost-summary`, providesTags: ['Production'] }),
+    getGroupValuations: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/valuations`, providesTags: ['Production'] }),
+    addGroupValuation: builder.mutation<any, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/valuations`, method: 'POST', body }), invalidatesTags: ['Production'] }),
+
+    getProductionBatches: builder.query<any[], void>({ query: () => '/api/v1/production/batches', providesTags: ['Production'] }),
+    createProductionBatch: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/batches', method: 'POST', body }), invalidatesTags: ['Production'] }),
+    getProductionGroups: builder.query<any[], string | void>({ query: batchId => ({ url: '/api/v1/production/groups', params: batchId ? { batchId } : undefined }), providesTags: ['Production'] }),
+    createProductionGroup: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/groups', method: 'POST', body }), invalidatesTags: ['Production'] }),
+    getGroupMembers: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/members`, providesTags: ['Production'] }),
+    addGroupMember: builder.mutation<void, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/members`, method: 'POST', body }), invalidatesTags: ['Production'] }),
+    transferGroupMember: builder.mutation<void, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/transfers`, method: 'POST', body }), invalidatesTags: ['Production'] }),
+    recordProductionStage: builder.mutation<any, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/stages`, method: 'POST', body }), invalidatesTags: ['Production'] }),
+    getFeedProducts: builder.query<any[], void>({ query: () => '/api/v1/production/feed/products', providesTags: ['Feed'] }),
+    createFeedProduct: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/products', method: 'POST', body }), invalidatesTags: ['Feed'] }),
+    getFeedSuppliers: builder.query<any[], void>({ query: () => '/api/v1/production/feed/suppliers', providesTags: ['Feed'] }),
+    createFeedSupplier: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/suppliers', method: 'POST', body }), invalidatesTags: ['Feed'] }),
+    getFeedStock: builder.query<any[], void>({ query: () => '/api/v1/production/feed/stock', providesTags: ['Feed'] }),
+    getFeedPurchases: builder.query<any[], void>({ query: () => '/api/v1/production/feed/purchases', providesTags: ['Feed'] }),
+    createFeedPurchase: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/purchases', method: 'POST', body }), invalidatesTags: ['Feed','Production'] }),
+    getFeedConsumption: builder.query<any[], string | void>({ query: groupId => ({ url: '/api/v1/production/feed/consumption', params: groupId ? { groupId } : undefined }), providesTags: ['Feed'] }),
+    recordFeedConsumption: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/feed/consumption', method: 'POST', body }), invalidatesTags: ['Feed','Production'] }),
+    getGroupExpenses: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/expenses`, providesTags: ['Production'] }),
+    addGroupExpense: builder.mutation<any, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/expenses`, method: 'POST', body }), invalidatesTags: ['Production'] }),
+    getGroupCostSummary: builder.query<any, string>({ query: id => `/api/v1/production/groups/${id}/cost-summary`, providesTags: ['Production'] }),
+    getGroupValuations: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/valuations`, providesTags: ['Production'] }),
+    addGroupValuation: builder.mutation<any, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/valuations`, method: 'POST', body }), invalidatesTags: ['Production'] }),
 
     getLivestock: builder.query<PagedResult<Livestock>, { search?: string; type?: string; status?: string; page?: number; pageSize?: number }>({
       query: (params) => ({ url: '/api/v1/livestock', params }),
