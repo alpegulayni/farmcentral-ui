@@ -109,10 +109,10 @@ export default function ProductionPage() {
 
   const selectedPurchase = useMemo(()=>purchases.data?.find(x=>x.id===consumePurchase),[purchases.data,consumePurchase]);
   const purchaseTotal = Math.max(0,Number(packageCount||0)*Number(price||0)-Number(discount||0)+Number(delivery||0));
-  const run = async (action:()=>Promise<unknown>,success:string) => {
+  const run = async (action:()=>Promise<unknown>,success:string): Promise<boolean> => {
     setMessage('');
-    try { await action(); setMessage(success); }
-    catch(error) { const e=error as {data?:string|{title?:string;detail?:string}}; const d=e.data; setMessage(typeof d==='string'?d:(d?.detail||d?.title||'The request failed. Please check the fields and try again.')); }
+    try { await action(); setMessage(success); return true; }
+    catch(error) { const e=error as {data?:string|{title?:string;detail?:string}}; const d=e.data; setMessage(typeof d==='string'?d:(d?.detail||d?.title||'The request failed. Please check the fields and try again.')); return false; }
   };
   const askToConfirm = (title:string,message:string,confirmLabel:string,execute:()=>Promise<void>) => setConfirmAction({title,message,confirmLabel,execute});
   const confirmRemoval = async () => {
@@ -180,8 +180,8 @@ export default function ProductionPage() {
                   {!batchMembers.data?.length&&<tr><td colSpan={6} className="text-center text-secondary py-3">No livestock added to this batch yet.</td></tr>}
                 </tbody></table></div>
                 <div className="mt-3"><strong>Available active livestock</strong><small className="d-block text-secondary">Only {selectedBatch.livestockType} records are shown. Select multiple animals to add.</small>
-                  <div className="row g-2 mt-1">{(livestock.data?.items??[]).filter(animal=>animal.type.toLowerCase()===selectedBatch.livestockType.toLowerCase() && !(batchMembers.data??[]).some(member=>member.livestockId===animal.id)).map(animal=><div className="col-12 col-md-6 col-xl-4" key={animal.id}><label className="d-flex align-items-center gap-2 p-2 rounded border"><input type="checkbox" checked={selectedBatchLivestockIds.includes(animal.id)} onChange={e=>setSelectedBatchLivestockIds(current=>e.target.checked?[...current,animal.id]:current.filter(id=>id!==animal.id))}/><span><strong>{animal.tagNumber}</strong><small className="d-block">{animal.name}</small></span><span className="ms-auto">{money((animal as typeof animal & {purchaseAmount?:number;acquisitionCost?:number}).purchaseAmount ?? animal.acquisitionCost ?? 0)}</span></label></div>)}</div>
-                  <button type="button" className="btn btn-success mt-3" disabled={!selectedBatchLivestockIds.length||addBatchMembersLoading} onClick={()=>void run(()=>addBatchMembers({batchId:selectedBatch.id,livestockIds:selectedBatchLivestockIds,joinedOn:today()}).unwrap(),'Livestock added to batch.').then(()=>setSelectedBatchLivestockIds([]))}>{addBatchMembersLoading?'Adding…':`Add selected livestock (${selectedBatchLivestockIds.length})`}</button>
+                  <div className="row g-2 mt-1">{(livestock.data?.items??[]).filter(animal=>animal.type.toLowerCase()===selectedBatch.livestockType.toLowerCase() && !(batchMembers.data??[]).some(member=>member.livestockId===animal.id)).map(animal=><div className="col-12 col-md-6 col-xl-4" key={animal.id}><label className="d-flex align-items-center gap-2 p-2 rounded border"><input type="checkbox" checked={selectedBatchLivestockIds.includes(animal.id)} onChange={e=>setSelectedBatchLivestockIds(current=>e.target.checked?[...current,animal.id]:current.filter(id=>id!==animal.id))}/><span><strong>{animal.tagNumber}</strong><small className="d-block">{animal.name}</small></span><span className="ms-auto">{money(animal.purchaseAmount ?? animal.acquisitionCost ?? 0)}</span></label></div>)}</div>
+                  <button type="button" className="btn btn-success mt-3" disabled={!selectedBatchLivestockIds.length||addBatchMembersLoading} onClick={()=>void run(()=>addBatchMembers({batchId:selectedBatch.id,livestockIds:selectedBatchLivestockIds,joinedOn:today()}).unwrap(),'Livestock added to batch.').then(succeeded=>{if(succeeded)setSelectedBatchLivestockIds([]);})}>{addBatchMembersLoading?'Adding…':`Add selected livestock (${selectedBatchLivestockIds.length})`}</button>
                 </div>
               </>}
             </div>
