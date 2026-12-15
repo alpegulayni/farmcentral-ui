@@ -127,6 +127,16 @@ export interface CreateLivestockRequest {
   photo?: File;
 }
 
+export type ProductionPurpose = 'Growing'|'Fattening'|'Breeding'|'Gestating'|'Farrowing'|'Lactating'|'Weaning'|'Finishing'|'Other';
+export type ProductionStage = 'Starter'|'Grower'|'Finisher'|'Breeder'|'Gestation'|'Lactation'|'Weaning'|'Maintenance'|'Other';
+export interface ProductionBatch { id:string; batchNumber:string; name:string; livestockType:string; startDate:string; endDate?:string|null; status:string; notes?:string|null; memberCount:number; }
+export interface ProductionGroup { id:string; batchId:string; groupNumber:string; name:string; livestockType:string; purpose:ProductionPurpose; status:string; startDate:string; endDate?:string|null; notes?:string|null; memberCount:number; batchNumber?:string|null; }
+export interface FeedProduct { id:string; name:string; brand?:string|null; description?:string|null; defaultUnitWeightKg:number; isActive:boolean; }
+export interface FeedSupplier { id:string; name:string; contactPerson?:string|null; phoneNumber?:string|null; email?:string|null; address?:string|null; isActive:boolean; notes?:string|null; }
+export interface FeedPurchase { id:string; feedProductId:string; productName?:string|null; feedSupplierId:string; supplierName?:string|null; batchId?:string|null; productionGroupId?:string|null; productionStage?:ProductionStage|null; purchaseReference:string; purchaseDate:string; quantityPurchasedKg:number; packageCount:number; unitWeightKg:number; pricePerPackage:number; discountAmount:number; deliveryCost:number; totalCost:number; firstConsumedOn?:string|null; lastConsumedOn?:string|null; depletedOn?:string|null; status:string; notes?:string|null; remainingKg:number; }
+export interface FeedStock { id:string; name:string; brand?:string|null; quantityOnHandKg:number; }
+export interface FeedConsumption { id:string; feedProductId:string; feedPurchaseId:string; productionGroupId:string; livestockId?:string|null; consumptionDate:string; quantityKg:number; productName?:string|null; purchaseReference?:string|null; groupName?:string|null; recordedBy?:string|null; notes?:string|null; }
+
 const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
 export const farmCentralApi = createApi({
