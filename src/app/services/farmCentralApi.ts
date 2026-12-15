@@ -145,9 +145,9 @@ export const farmCentralApi = createApi({
   tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment', 'FeedingRecord', 'HeatRecord', 'BreedingRecord', 'Production', 'Feed'],
   endpoints: (builder) => ({
 
-    getProductionBatches: builder.query<any[], void>({ query: () => '/api/v1/production/batches', providesTags: ['Production'] }),
+    getProductionBatches: builder.query<ProductionBatch[], void>({ query: () => '/api/v1/production/batches', providesTags: ['Production'] }),
     createProductionBatch: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/batches', method: 'POST', body }), invalidatesTags: ['Production'] }),
-    getProductionGroups: builder.query<any[], string | void>({ query: batchId => ({ url: '/api/v1/production/groups', params: batchId ? { batchId } : undefined }), providesTags: ['Production'] }),
+    getProductionGroups: builder.query<Array<{ group: ProductionGroup; activeAnimals: number }>, string | void>({ query: batchId => ({ url: '/api/v1/production/groups', params: batchId ? { batchId } : undefined }), providesTags: ['Production'] }),
     createProductionGroup: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/groups', method: 'POST', body }), invalidatesTags: ['Production'] }),
     getGroupMembers: builder.query<any[], string>({ query: id => `/api/v1/production/groups/${id}/members`, providesTags: ['Production'] }),
     addGroupMember: builder.mutation<void, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/groups/${id}/members`, method: 'POST', body }), invalidatesTags: ['Production'] }),
