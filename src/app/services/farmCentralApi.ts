@@ -33,6 +33,12 @@ export interface CreateFeedingRecordRequest {
   quantity: number; unit: string; caretaker?: string; notes?: string;
 }
 
+
+export interface HeatRecord { id:string; livestockId:string; heatStartAt:string; heatEndAt?:string|null; observedSigns?:string|null; cycleLengthMinDays?:number|null; cycleLengthMaxDays?:number|null; notes?:string|null; }
+export interface CreateHeatRecordRequest { livestockId:string; heatStartAt:string; heatEndAt?:string; observedSigns?:string; cycleLengthMinDays?:number; cycleLengthMaxDays?:number; notes?:string; }
+export interface BreedingRecord { id:string; femaleLivestockId:string; maleLivestockId?:string|null; breedingDate:string; breedingMethod:'Natural'|'ArtificialInsemination'; expectedDeliveryDate?:string|null; actualDeliveryDate?:string|null; pregnancyStatus:'Pending'|'Confirmed'|'Failed'|'Delivered'; notes?:string|null; }
+export interface CreateBreedingRecordRequest { femaleLivestockId:string; maleLivestockId?:string; breedingDate:string; breedingMethod:'Natural'|'ArtificialInsemination'; expectedDeliveryDate?:string; actualDeliveryDate?:string; pregnancyStatus?:'Pending'|'Confirmed'|'Failed'|'Delivered'; notes?:string; }
+
 export interface LivestockHealthRecord {
   id: string;
   recordDate: string;
@@ -125,7 +131,7 @@ const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 export const farmCentralApi = createApi({
   reducerPath: 'farmCentralApi',
   baseQuery: fetchBaseQuery({ baseUrl: baseUrl.replace(/\/$/, '') }),
-  tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment', 'FeedingRecord'],
+  tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment', 'FeedingRecord', 'HeatRecord', 'BreedingRecord'],
   endpoints: (builder) => ({
     getLivestock: builder.query<PagedResult<Livestock>, { search?: string; type?: string; status?: string; page?: number; pageSize?: number }>({
       query: (params) => ({ url: '/api/v1/livestock', params }),
@@ -141,6 +147,23 @@ export const farmCentralApi = createApi({
     createFeedingRecord: builder.mutation<FeedingRecord, { livestockId: string; body: CreateFeedingRecordRequest }>({
       query: ({ livestockId, body }) => ({ url: `/api/v1/livestock/${livestockId}/feeding/records`, method: 'POST', body }),
       invalidatesTags: (_result, _error, { livestockId }) => [{ type: 'FeedingRecord', id: livestockId }],
+    }),
+
+    getHeatRecords: builder.query<HeatRecord[], string>({
+      query: (livestockId) => ({ url: '/api/v1/reproduction/heat-records', params: { livestockId } }),
+      providesTags: (_result, _error, livestockId) => [{ type: 'HeatRecord', id: livestockId }],
+    }),
+    createHeatRecord: builder.mutation<HeatRecord, CreateHeatRecordRequest>({
+      query: (body) => ({ url: '/api/v1/reproduction/heat-records', method: 'POST', body }),
+      invalidatesTags: (_result, _error, { livestockId }) => [{ type: 'HeatRecord', id: livestockId }],
+    }),
+    getBreedingRecords: builder.query<BreedingRecord[], string>({
+      query: (femaleLivestockId) => ({ url: '/api/v1/reproduction/breeding-records', params: { femaleLivestockId } }),
+      providesTags: (_result, _error, femaleLivestockId) => [{ type: 'BreedingRecord', id: femaleLivestockId }],
+    }),
+    createBreedingRecord: builder.mutation<BreedingRecord, CreateBreedingRecordRequest>({
+      query: (body) => ({ url: '/api/v1/reproduction/breeding-records', method: 'POST', body }),
+      invalidatesTags: (_result, _error, { femaleLivestockId }) => [{ type: 'BreedingRecord', id: femaleLivestockId }],
     }),
     getHealthRecords: builder.query<LivestockHealthRecord[], string>({
       query: (livestockId) => ({ url: `/api/v1/livestock/${livestockId}/health/records` }),
@@ -186,4 +209,4 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, useGetFeedingRecordsQuery, useCreateFeedingRecordMutation } = farmCentralApi;
+export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, useGetFeedingRecordsQuery, useCreateFeedingRecordMutation, useGetHeatRecordsQuery, useCreateHeatRecordMutation, useGetBreedingRecordsQuery, useCreateBreedingRecordMutation } = farmCentralApi;
