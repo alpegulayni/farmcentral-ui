@@ -431,3 +431,58 @@
   .production-page .purchase-form-grid{grid-template-columns:minmax(0,1fr);gap:12px}
   .production-page .purchase-form-grid .purchase-date-field{grid-column:auto;max-width:none}
 }
+
+
+/* Feed consumption: match the grouped purchase workflow */
+.production-page .consumption-available{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:11px 13px;
+  border:1px solid #315c50;
+  border-radius:8px;
+  background:#17372f;
+}
+.production-page .consumption-available span{
+  color:#b4d9c9;
+  font-size:11px;
+  font-weight:600;
+}
+.production-page .consumption-available strong{
+  color:#9be7bd;
+  font-size:16px;
+  font-weight:800;
+  text-align:right;
+}
+.production-page .consumption-result{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:13px 14px;
+  border:1px solid #36536d;
+  border-radius:9px;
+  background:#172b42;
+}
+.production-page .consumption-result>div{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.production-page .consumption-result span{
+  color:#b2c2d4;
+  font-size:11px;
+  font-weight:600;
+}
+.production-page .consumption-result strong{
+  color:#a9d7ff;
+  font-size:17px;
+  font-weight:800;
+  text-align:right;
+}
+.production-page .consumption-result>small{
+  color:#8ea3bb;
+  font-size:10px;
+  line-height:1.45;
+}
