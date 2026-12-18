@@ -2,6 +2,7 @@ import { useState } from 'react';
 import FeedingPage from './FeedingPage';
 import ReproductionPage from './ReproductionPage';
 import ProductionPage from './ProductionPage';
+import SettingsPage from './SettingsPage';
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { useGetLivestockQuery, type Livestock, type CreateLivestockRequest, useCreateLivestockMutation, useUploadLivestockPhotoMutation, useLazyGetLivestockQuery, useUpdateLivestockMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, type HealthRecordStatus, type PreventiveTreatmentType } from './app/services/farmCentralApi';
 
