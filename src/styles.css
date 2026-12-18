@@ -215,3 +215,59 @@
 .production-page .livestock-weight{color:#9ce2bd}
 .production-page .livestock-tag{background:#243b55;border-color:#45627f;color:#c5e1ff}
 .production-page .group-livestock-empty{background:#1b2b40!important;color:#a3b4c8!important}
+
+
+/* Feed purchase form: clear vertical rhythm and prevent label/input collisions */
+.production-page .production-form{
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+.production-page .production-form>label{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:7px;
+  min-width:0;
+  margin:0;
+  color:#e7edf6;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.4;
+}
+.production-page .production-form .row{
+  --bs-gutter-y:12px;
+  --bs-gutter-x:14px;
+  margin-top:0;
+}
+.production-page .production-form .row>div>label{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  margin:0;
+  color:#e7edf6;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.4;
+}
+.production-page .production-form .form-control,
+.production-page .production-form .form-select{
+  min-height:42px;
+  width:100%;
+}
+.production-page .purchase-total{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 14px;
+  margin-top:2px;
+  border:1px solid #34465e;
+  border-radius:8px;
+  background:#142337;
+}
+.production-page .production-form>button{
+  align-self:flex-start;
+  min-height:42px;
+  padding:9px 18px;
+}
