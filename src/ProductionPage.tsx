@@ -41,7 +41,6 @@ export default function ProductionPage() {
   const [purchaseProduct,setPurchaseProduct] = useState('');
   const [purchaseSupplier,setPurchaseSupplier] = useState('');
   const [purchaseDate,setPurchaseDate] = useState(today());
-  const [purchaseQty,setPurchaseQty] = useState('50');
   const [packageCount,setPackageCount] = useState('1');
   const [unitWeight,setUnitWeight] = useState('50');
   const [price,setPrice] = useState('0');
@@ -211,17 +210,36 @@ export default function ProductionPage() {
       <section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Feed catalog</h2><p>Registered feed products and suppliers.</p></div></div><div className="row g-3"><div className="col-12 col-md-6"><h3 className="production-subheading">Products</h3>{(products.data??[]).map(x=><div className="production-list-row" key={x.id}><span><strong>{x.name}</strong><small>{x.brand??'No brand'}</small></span><b>{x.defaultUnitWeightKg} kg/unit</b></div>)}</div><div className="col-12 col-md-6"><h3 className="production-subheading">Suppliers</h3>{(suppliers.data??[]).map(x=><div className="production-list-row" key={x.id}><span><strong>{x.name}</strong><small>{x.phoneNumber??'No contact'}</small></span><span className="production-status">{x.isActive?'Active':'Inactive'}</span></div>)}</div></div></section></div>
     </div>}
 
-    {tab==='purchases' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Record feed purchase</h2><p>Each purchase creates a separate stock lot.</p></div></div><form className="production-form" onSubmit={submit(()=>run(()=>createPurchase({feedProductId:purchaseProduct,feedSupplierId:purchaseSupplier,purchaseReference:'FEED-'+Date.now(),purchaseDate,quantityPurchasedKg:Number(purchaseQty),packageCount:Number(packageCount),unitWeightKg:Number(unitWeight),pricePerPackage:Number(price),discountAmount:0,deliveryCost:Number(delivery),productionGroupId:purchaseGroup||undefined}).unwrap(),'Purchase recorded and stock updated.'))}>
-        <label>Feed product<select className="form-select" required value={purchaseProduct} onChange={e=>setPurchaseProduct(e.target.value)}><option value="">Select product</option>{(products.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-        <label>Supplier<select className="form-select" required value={purchaseSupplier} onChange={e=>setPurchaseSupplier(e.target.value)}><option value="">Select supplier</option>{(suppliers.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-        <label>Purchase date<input type="date" className="form-control" required value={purchaseDate} onChange={e=>setPurchaseDate(e.target.value)}/></label>
-        <div className="row g-2"><div className="col-6"><label>Quantity (kg)<input type="number" min="0.001" step="0.001" className="form-control" required value={purchaseQty} onChange={e=>setPurchaseQty(e.target.value)}/></label></div><div className="col-6"><label>Packages<input type="number" min="0.01" step="0.01" className="form-control" required value={packageCount} onChange={e=>setPackageCount(e.target.value)}/></label></div></div>
-        <label>Weight per package (kg)<input type="number" min="0.001" step="0.001" className="form-control" required value={unitWeight} onChange={e=>setUnitWeight(e.target.value)}/></label>
-        <label>Price / package<input type="number" min="0" step="0.01" className="form-control" value={price} onChange={e=>setPrice(e.target.value)}/></label>
-        <label>Delivery cost<input type="number" min="0" step="0.01" className="form-control" value={delivery} onChange={e=>setDelivery(e.target.value)}/></label>
-        <label>Assign to group (optional)<select className="form-select" value={purchaseGroup} onChange={e=>setPurchaseGroup(e.target.value)}><option value="">General inventory</option>{productionGroups.map(x=><option key={x.id} value={x.id}>{x.groupNumber} — {x.name}</option>)}</select></label>
-        <div className="purchase-total"><span>Purchase total</span><strong>{money(purchaseTotal)}</strong></div>
-        <button className="btn btn-success" disabled={createPurchaseLoading||!purchaseProduct||!purchaseSupplier}>{createPurchaseLoading?'Saving…':'Save purchase'}</button>
+    {tab==='purchases' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Record feed purchase</h2><p>Each purchase creates a separate stock lot.</p></div></div><form className="production-form purchase-entry-form" onSubmit={submit(()=>run(()=>createPurchase({feedProductId:purchaseProduct,feedSupplierId:purchaseSupplier,purchaseReference:'FEED-'+Date.now(),purchaseDate,packageCount:Number(packageCount),unitWeightKg:Number(unitWeight),quantityPurchasedKg:Number(packageCount)*Number(unitWeight),pricePerPackage:Number(price),discountAmount:0,deliveryCost:Number(delivery),productionGroupId:purchaseGroup||undefined}).unwrap(),'Purchase recorded and stock updated.'))}>
+        <div className="purchase-form-section">
+          <div className="purchase-section-heading"><span className="purchase-section-number">1</span><div><strong>Purchase details</strong><small>Choose the feed, supplier, and purchase date.</small></div></div>
+          <div className="purchase-form-grid">
+            <label>Feed product<select className="form-select" required value={purchaseProduct} onChange={e=>setPurchaseProduct(e.target.value)}><option value="">Select product</option>{(products.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+            <label>Supplier<select className="form-select" required value={purchaseSupplier} onChange={e=>setPurchaseSupplier(e.target.value)}><option value="">Select supplier</option>{(suppliers.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+            <label className="purchase-date-field">Purchase date<input type="date" className="form-control" required value={purchaseDate} onChange={e=>setPurchaseDate(e.target.value)}/></label>
+          </div>
+        </div>
+        <div className="purchase-form-section">
+          <div className="purchase-section-heading"><span className="purchase-section-number">2</span><div><strong>Quantity</strong><small>Enter the number of packages and the weight of each package.</small></div></div>
+          <div className="purchase-form-grid">
+            <label>Quantity (packages)<input type="number" min="0.01" step="0.01" className="form-control" required value={packageCount} onChange={e=>setPackageCount(e.target.value)}/></label>
+            <label>Weight per package (kg)<input type="number" min="0.001" step="0.001" className="form-control" required value={unitWeight} onChange={e=>setUnitWeight(e.target.value)}/></label>
+          </div>
+          <div className="purchase-quantity-summary"><span>Total feed quantity</span><strong>{(Number(packageCount||0)*Number(unitWeight||0)).toLocaleString('en-PH',{maximumFractionDigits:3})} kg</strong><small>{Number(packageCount||0).toLocaleString('en-PH')} package(s) × {Number(unitWeight||0).toLocaleString('en-PH')} kg each</small></div>
+        </div>
+        <div className="purchase-form-section">
+          <div className="purchase-section-heading"><span className="purchase-section-number">3</span><div><strong>Cost</strong><small>Set the package price and any delivery charge.</small></div></div>
+          <div className="purchase-form-grid">
+            <label>Price per package (₱)<input type="number" min="0" step="0.01" className="form-control" value={price} onChange={e=>setPrice(e.target.value)} placeholder="Enter price for one package"/></label>
+            <label>Delivery cost (₱)<input type="number" min="0" step="0.01" className="form-control" value={delivery} onChange={e=>setDelivery(e.target.value)}/></label>
+          </div>
+          <div className="purchase-total"><span>Purchase total</span><strong>{money(purchaseTotal)}</strong><small>{Number(packageCount||0).toLocaleString('en-PH')} package(s) × {money(Number(price||0))} + {money(Number(delivery||0))} delivery</small></div>
+        </div>
+        <div className="purchase-form-section purchase-assignment-section">
+          <div className="purchase-section-heading"><span className="purchase-section-number">4</span><div><strong>Inventory assignment</strong><small>Optionally assign this purchase to a production group.</small></div></div>
+          <label>Assign to group (optional)<select className="form-select" value={purchaseGroup} onChange={e=>setPurchaseGroup(e.target.value)}><option value="">General inventory</option>{productionGroups.map(x=><option key={x.id} value={x.id}>{x.groupNumber} — {x.name}</option>)}</select></label>
+        </div>
+        <button className="btn btn-success purchase-save-button" disabled={createPurchaseLoading||!purchaseProduct||!purchaseSupplier}>{createPurchaseLoading?'Saving…':'Save purchase'}</button>
       </form></section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Purchase history</h2><p>Track each purchase lot and its remaining quantity.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Product / supplier</th><th>Date</th><th className="text-end">Remaining</th><th className="text-end">Total</th><th>Action</th></tr></thead><tbody>{(purchases.data??[]).map(x=><tr key={x.id}><td><strong>{x.productName}</strong><small>{x.supplierName} · {x.status}</small></td><td>{x.purchaseDate}</td><td className="text-end">{x.remainingKg.toLocaleString(undefined,{maximumFractionDigits:3})} kg</td><td className="text-end">{money(x.totalCost)}</td><td><button type="button" className="btn btn-sm btn-outline-danger" disabled={removePurchaseLoading} onClick={()=>{if(window.confirm("Remove this purchase? Purchases with consumption or stock adjustments cannot be removed."))void run(()=>removePurchase(x.id).unwrap(),"Purchase removed.");}}>Remove</button></td></tr>)}{!purchases.data?.length&&<tr><td colSpan={5} className="text-center text-secondary py-4">No purchases recorded.</td></tr>}</tbody></table></div></section></div></div>}
 
     {tab==='consumption' && <div className="row g-3"><div className="col-12 col-xl-5"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Record feed consumption</h2><p>Consumption is linked to a specific purchase lot and group.</p></div></div><form className="production-form" onSubmit={submit(()=>run(()=>createConsumption({feedProductId:selectedPurchase!.feedProductId,feedPurchaseId:consumePurchase,productionGroupId:consumeGroup,consumptionDate:consumeDate,quantityKg:Number(consumeQty)}).unwrap(),'Consumption recorded and stock reduced.'))}>
