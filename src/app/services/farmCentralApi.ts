@@ -140,6 +140,23 @@ export interface FeedPurchase { id:string; feedProductId:string; productName?:st
 export interface FeedStock { id:string; name:string; brand?:string|null; quantityOnHandKg:number; }
 export interface FeedConsumption { id:string; feedProductId:string; feedPurchaseId:string; productionGroupId:string; livestockId?:string|null; consumptionDate:string; quantityKg:number; productName?:string|null; purchaseReference?:string|null; groupName?:string|null; recordedBy?:string|null; notes?:string|null; }
 
+export interface DataManagementTable {
+  key: string;
+  displayName: string;
+  tableName: string;
+  recordCount: number;
+  dependsOn: string[];
+}
+export interface DataClearRequest { tables: string[]; }
+export interface DataTableCount { key: string; tableName: string; recordCount: number; }
+export interface DataClearPreview {
+  selectedTables: string[];
+  tablesToClear: string[];
+  counts: DataTableCount[];
+  totalRecords: number;
+}
+export interface DataClearResult { deletedTables: DataTableCount[]; totalDeleted: number; }
+
 const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
 export const farmCentralApi = createApi({
@@ -147,6 +164,16 @@ export const farmCentralApi = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: baseUrl.replace(/\/$/, '') }),
   tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment', 'FeedingRecord', 'HeatRecord', 'BreedingRecord', 'Production', 'Feed'],
   endpoints: (builder) => ({
+
+    getDataManagementTables: builder.query<DataManagementTable[], void>({
+      query: () => '/api/v1/admin/data-management/tables',
+    }),
+    previewDataClear: builder.mutation<DataClearPreview, DataClearRequest>({
+      query: (body) => ({ url: '/api/v1/admin/data-management/preview', method: 'POST', body }),
+    }),
+    clearData: builder.mutation<DataClearResult, DataClearRequest>({
+      query: (body) => ({ url: '/api/v1/admin/data-management/clear', method: 'POST', body }),
+    }),
 
     getProductionBatches: builder.query<ProductionBatch[], void>({ query: () => '/api/v1/production/batches', providesTags: ['Production'] }),
     getBatchMembers: builder.query<ProductionBatchMember[], string>({ query: batchId => `/api/v1/production/batches/${batchId}/members`, providesTags: ['Production'] }),
@@ -254,4 +281,4 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, useGetFeedingRecordsQuery, useCreateFeedingRecordMutation, useGetHeatRecordsQuery, useCreateHeatRecordMutation, useGetBreedingRecordsQuery, useCreateBreedingRecordMutation, useGetProductionBatchesQuery, useGetBatchMembersQuery, useAddBatchMembersMutation, useRemoveBatchMemberMutation, useCreateProductionBatchMutation, useDeleteProductionBatchMutation, useGetProductionGroupsQuery, useCreateProductionGroupMutation, useDeleteProductionGroupMutation, useGetGroupMembersQuery, useAddGroupMemberMutation, useRemoveGroupMemberMutation, useTransferGroupMemberMutation, useRecordProductionStageMutation, useGetFeedProductsQuery, useCreateFeedProductMutation, useGetFeedSuppliersQuery, useCreateFeedSupplierMutation, useGetFeedStockQuery, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation, useRemoveFeedPurchaseMutation, useGetFeedConsumptionQuery, useRecordFeedConsumptionMutation, useGetGroupExpensesQuery, useAddGroupExpenseMutation, useGetGroupCostSummaryQuery, useGetGroupValuationsQuery, useAddGroupValuationMutation } = farmCentralApi;
+export const { useGetDataManagementTablesQuery, usePreviewDataClearMutation, useClearDataMutation, useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, useGetFeedingRecordsQuery, useCreateFeedingRecordMutation, useGetHeatRecordsQuery, useCreateHeatRecordMutation, useGetBreedingRecordsQuery, useCreateBreedingRecordMutation, useGetProductionBatchesQuery, useGetBatchMembersQuery, useAddBatchMembersMutation, useRemoveBatchMemberMutation, useCreateProductionBatchMutation, useDeleteProductionBatchMutation, useGetProductionGroupsQuery, useCreateProductionGroupMutation, useDeleteProductionGroupMutation, useGetGroupMembersQuery, useAddGroupMemberMutation, useRemoveGroupMemberMutation, useTransferGroupMemberMutation, useRecordProductionStageMutation, useGetFeedProductsQuery, useCreateFeedProductMutation, useGetFeedSuppliersQuery, useCreateFeedSupplierMutation, useGetFeedStockQuery, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation, useRemoveFeedPurchaseMutation, useGetFeedConsumptionQuery, useRecordFeedConsumptionMutation, useGetGroupExpensesQuery, useAddGroupExpenseMutation, useGetGroupCostSummaryQuery, useGetGroupValuationsQuery, useAddGroupValuationMutation } = farmCentralApi;
