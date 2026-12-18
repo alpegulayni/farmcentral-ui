@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   useClearDataMutation,
   useGetDataManagementTablesQuery,
@@ -51,11 +51,15 @@ function DataTreeNode({
   depth,
   selected,
   onToggle,
+  expanded,
+  onExpandToggle,
 }: {
   node: TreeNode;
   depth: number;
   selected: Set<string>;
   onToggle: (node: TreeNode, checked: boolean) => void;
+  expanded: Set<string>;
+  onExpandToggle: (key: string) => void;
 }) {
   const descendants = collectKeys(node);
   const checkedCount = descendants.filter((key) => selected.has(key)).length;
@@ -65,7 +69,11 @@ function DataTreeNode({
   return (
     <>
       <div className="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom" style={{ paddingLeft: depth * 24 + 8 }}>
-        <label className="d-flex align-items-center gap-2 mb-0 flex-grow-1" style={{ cursor: 'pointer' }}>
+        <div className="d-flex align-items-center gap-2 flex-grow-1">
+          <button type="button" className="btn btn-sm btn-link text-secondary p-0" style={{ width: 20 }} onClick={() => onExpandToggle(node.table.key)} aria-label={expanded.has(node.table.key) ? 'Collapse ' + node.table.displayName : 'Expand ' + node.table.displayName} disabled={!node.children.length}>
+            <i className={`bi ${node.children.length ? (expanded.has(node.table.key) ? 'bi-chevron-down' : 'bi-chevron-right') : 'bi-dot'}`} />
+          </button>
+          <label className="d-flex align-items-center gap-2 mb-0 flex-grow-1" style={{ cursor: 'pointer' }}>
           <input
             className="form-check-input mt-0"
             type="checkbox"
@@ -77,11 +85,12 @@ function DataTreeNode({
             <strong>{node.table.displayName}</strong>
             <small className="d-block text-secondary">{node.table.tableName}</small>
           </span>
-        </label>
+          </label>
+        </div>
         <span className="badge text-bg-light border">{node.table.recordCount.toLocaleString()} records</span>
       </div>
-      {node.children.map((child) => (
-        <DataTreeNode key={child.table.key} node={child} depth={depth + 1} selected={selected} onToggle={onToggle} />
+      {expanded.has(node.table.key) && node.children.map((child) => (
+        <DataTreeNode key={child.table.key} node={child} depth={depth + 1} selected={selected} onToggle={onToggle} expanded={expanded} onExpandToggle={onExpandToggle} />
       ))}
     </>
   );
@@ -95,6 +104,20 @@ export default function SettingsPage() {
   const [preview, setPreview] = useState<DataClearPreview | null>(null);
   const [confirmation, setConfirmation] = useState('');
   const tree = useMemo(() => buildTree(tables), [tables]);
+  const allKeys = useMemo(() => tables.map((table) => table.key), [tables]);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    setExpanded(new Set(allKeys));
+  }, [allKeys]);
+
+  const toggleExpand = (key: string) => {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   const toggleNode = (node: TreeNode, checked: boolean) => {
     setSelected((current) => {
@@ -162,10 +185,14 @@ export default function SettingsPage() {
           <>
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
               <div><strong>Database hierarchy</strong><small className="d-block text-secondary">Selecting a parent automatically selects its dependent tables.</small></div>
-              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { setSelected(new Set()); setPreview(null); }}>Clear selection</button>
+              <div className="d-flex gap-2 flex-wrap">
+                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setExpanded(new Set(allKeys))}>Expand all</button>
+                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setExpanded(new Set())}>Collapse all</button>
+                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { setSelected(new Set()); setPreview(null); }}>Clear selection</button>
+              </div>
             </div>
             {tree.length ? tree.map((node) => (
-              <DataTreeNode key={node.table.key} node={node} depth={0} selected={selected} onToggle={toggleNode} />
+              <DataTreeNode key={node.table.key} node={node} depth={0} selected={selected} onToggle={toggleNode} expanded={expanded} onExpandToggle={toggleExpand} />
             )) : <div className="empty-state">No mapped database tables were returned.</div>}
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
               <span className="text-secondary small">{selected.size} table(s) selected</span>
@@ -194,10 +221,10 @@ export default function SettingsPage() {
           <div className="alert alert-danger mb-3"><i className="bi bi-exclamation-triangle me-2" />This operation permanently deletes the selected records and their dependent records.</div>
           <label className="form-label" htmlFor="confirm-data-delete">Type DELETE to confirm</label>
           <input id="confirm-data-delete" className="form-control mb-3" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} placeholder="DELETE" />
-          <button type="button" className="btn btn-danger" onClick={executeClear} disabled>
+          <button type="button" className="btn btn-danger" onClick={executeClear} disabled={confirmation !== 'DELETE' || clearState.isLoading}>
             <i className="bi bi-trash me-2" />Delete selected data
           </button>
-          <small className="d-block text-secondary mt-2">Execution is intentionally unavailable until backend admin authorization and deletion safeguards are implemented.</small>
+          <small className="d-block text-secondary mt-2">The button becomes available when you type DELETE exactly. The backend may still reject execution while its deletion safety configuration or authorization is disabled.</small>
           {clearState.isError && <div className="alert alert-danger mt-3">The API rejected the deletion request.</div>}
         </section>
       )}
