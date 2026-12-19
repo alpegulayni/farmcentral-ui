@@ -276,8 +276,8 @@ export const farmCentralApi = createApi({
       query: body => ({ url: '/api/v1/farm-settings/livestock-pricing', method: 'PUT', body }),
       invalidatesTags: ['FarmSettings'],
     }),
-    getLivestockSales: builder.query<Array<{ id:string; livestockId:string; transactionDate:string; actualSellingPrice:number|null; isVoided:boolean; partyName?:string|null; referenceNumber?:string|null; notes?:string|null }>, void>({
-      query: () => '/api/v1/livestock-sales',
+    getLivestockSales: builder.query<Array<{ id:string; livestockId:string; transactionDate:string; createdAt:string; actualSellingPrice:number|null; isVoided:boolean; partyName?:string|null; referenceNumber?:string|null; notes?:string|null; group?:{id:string;name:string;groupNumber:string}|null }>, { groupId?: string } | void>({
+      query: (params) => ({ url: '/api/v1/livestock-sales', params: params?.groupId ? { groupId: params.groupId } : undefined }),
       providesTags: ['Livestock'],
     }),
     voidLivestockSale: builder.mutation<{ id:string; livestockId:string; isVoided:boolean; livestockStatus:string }, string>({
