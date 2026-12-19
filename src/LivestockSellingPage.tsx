@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useGetLivestockPricingQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useSellLivestockMutation, type AnimalPricingResult } from './app/services/farmCentralApi';
+import { useGetLivestockPricingQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useSellLivestockMutation } from './app/services/farmCentralApi';
 import { formatAmountInput, parseAmountInput } from './utils/amountFormatting';
 
 const money = (value?: number | null) => value == null ? '—' : new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value);
