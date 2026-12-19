@@ -2,7 +2,25 @@
 
 React + TypeScript + Vite frontend for the FarmCentral API.
 
+## Application architecture
+
+The browser application uses React for the UI, React Router for navigation, Redux Toolkit for shared state, and RTK Query for API communication.
+
+```mermaid
+flowchart TB
+    USER["Farm administrator"] --> APP["React application"]
+    APP --> ROUTER["React Router<br/>Pages and navigation"]
+    ROUTER --> PAGES["Feature pages<br/>Dashboard · Livestock · Feeding<br/>Health · Production · Expenses"]
+    PAGES --> STORE["Redux Toolkit store"]
+    STORE --> RTK["RTK Query API service"]
+    RTK --> HTTP["HTTP / JSON"]
+    HTTP --> API["FarmCentral .NET API"]
+    API --> DB[("SQL Server")]
+    API --> S3[("Private S3<br/>Livestock photos")]
+```
+
 ## Stack
+
 - React 18 + TypeScript + Vite
 - Bootstrap 5.3 + Bootstrap Icons
 - Redux Toolkit + RTK Query
@@ -43,10 +61,23 @@ The shared dev API must allow the frontend origin through CORS. It currently use
 Environment variables prefixed with `VITE_` are bundled into the browser app. Never put secrets or credentials in these files.
 
 ## Current modules
-- Overview dashboard with live livestock totals and latest records
-- Livestock list with search, type/status filters, and pagination metadata
-- Register livestock form connected to `POST /api/v1/livestock`
-- Feeding, health, expenses, and reports navigation placeholders
+
+- Overview dashboard with livestock summaries and recent records
+- Livestock management
+- Livestock pricing
+- Feeding
+- Health records and preventive treatments
+- Reproduction
+- Production groups and production records
+- Expenses
+- General livestock expenses ledger, including expense entry and recorded / allocated / remaining totals
+- Reports and settings navigation
+
+### General livestock expenses
+
+The General Livestock Expenses page records overhead by livestock type and category and displays the ledger balances returned by the API. The backend also provides manual per-animal allocation and allocation-history endpoints; allocation management and history controls are not yet available in this frontend page.
+
+General livestock expenses remain a separate ledger from individual livestock expenses and production-group expenses.
 
 ## Build and lint
 
