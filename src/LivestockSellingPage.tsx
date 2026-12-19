@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useGetFarmLivestockPricingSettingsQuery, useGetLivestockPricingQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useSellLivestockMutation, useVoidLivestockSaleMutation } from './app/services/farmCentralApi';
+import { useGetFarmLivestockPricingSettingsQuery, useGetLivestockPricingQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetProductionGroupsQuery, useSellLivestockMutation, useVoidLivestockSaleMutation } from './app/services/farmCentralApi';
 import { formatAmountInput, parseAmountInput } from './utils/amountFormatting';
 
 const money = (value?: number | null) => value == null ? '—' : new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value);
@@ -10,7 +10,11 @@ export default function LivestockSellingPage() {
   const { data: pricingSettings, isLoading: loadingSettings } = useGetFarmLivestockPricingSettingsQuery();
   const pricingMargin = pricingSettings?.targetProfitMargin ?? undefined;
   const { data: pricingData, isLoading: loadingPricing, isError: pricingError, refetch: refetchPricing } = useGetLivestockPricingQuery(pricingMargin);
-  const { data: sales = [], isLoading: loadingSales } = useGetLivestockSalesQuery();
+  const [salesGroupId, setSalesGroupId] = useState('');
+  const [salesSort, setSalesSort] = useState('newest');
+  const { data: groupsData = [] } = useGetProductionGroupsQuery();
+  const { data: sales = [], isLoading: loadingSales } = useGetLivestockSalesQuery(salesGroupId ? { groupId: salesGroupId } : undefined);
+  const groups = groupsData.map(item => 'group' in item ? item.group : item);
   const [sellLivestock, { isLoading: saving, error }] = useSellLivestockMutation();
   const [voidLivestockSale, { isLoading: voidingSale }] = useVoidLivestockSaleMutation();
   const [saleActionError, setSaleActionError] = useState('');
@@ -26,6 +30,12 @@ export default function LivestockSellingPage() {
   const allAnimals = livestockData?.items ?? [];
   const animals = allAnimals.filter(x => x.status === 'Active');
   const animalById = new Map(allAnimals.map(x => [x.id, x]));
+  const sortedSales = [...sales].sort((a,b) => {
+    if (salesSort === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    if (salesSort === 'highest') return (b.actualSellingPrice ?? 0) - (a.actualSellingPrice ?? 0);
+    if (salesSort === 'lowest') return (a.actualSellingPrice ?? 0) - (b.actualSellingPrice ?? 0);
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
   const selected = animals.filter(x => selectedIds.includes(x.id));
   const totalActual = selected.reduce((sum, x) => sum + parseAmountInput(actualPrices[x.id] ?? ''), 0);
   const totalSuggested = selected.reduce((sum, x) => sum + (pricingById.get(x.id)?.suggestedSellingAmount ?? 0), 0);
@@ -102,8 +112,8 @@ export default function LivestockSellingPage() {
       </section>
     </form>
     <section className="content-card selling-card">
-      <div className="card-heading"><div><h2>Recent sales</h2><p>Previously recorded livestock sales.</p></div></div>
-      {saleActionError && <div className="alert alert-danger">{saleActionError}</div>}{loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>DATE</th><th>ANIMAL</th><th className="text-end">ACTUAL PRICE</th><th>BUYER</th><th>REFERENCE</th><th>STATUS</th><th className="text-end">ACTION</th></tr></thead><tbody>{sales.map((sale, i) => <tr key={sale.id ?? i}><td>{new Date(sale.transactionDate).toLocaleDateString('en-PH')}</td><td><strong>{animalById.get(sale.livestockId)?.name ?? sale.livestockId.slice(0, 8)}</strong><small className="d-block text-secondary">{animalById.get(sale.livestockId)?.tagNumber ?? sale.livestockId}</small></td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td><td>{sale.isVoided ? <span className="badge bg-secondary">Not Sold</span> : <span className="badge bg-success">Sold</span>}</td><td className="text-end">{!sale.isVoided && <button type="button" className="btn btn-sm btn-outline-warning" disabled={voidingSale} onClick={() => void markNotSold(sale)} title="Reverse mistaken sale">Mark Not Sold</button>}</td></tr>)}</tbody></table></div>}
+      <div className="card-heading selling-history-heading"><div><h2>Recent sales</h2><p>Previously recorded livestock sales, with Philippine local transaction times.</p></div><div className="selling-history-filters"><div><label htmlFor="sales-group-filter">Group</label><select id="sales-group-filter" className="form-select form-select-sm" value={salesGroupId} onChange={e => setSalesGroupId(e.target.value)}><option value="">All groups</option>{groups.map(g => <option key={g.id} value={g.id}>{g.groupNumber} · {g.name}</option>)}</select></div><div><label htmlFor="sales-sort">Sort by</label><select id="sales-sort" className="form-select form-select-sm" value={salesSort} onChange={e => setSalesSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest">Highest amount</option><option value="lowest">Lowest amount</option></select></div></div></div>
+      {saleActionError && <div className="alert alert-danger">{saleActionError}</div>}{loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>TRANSACTION DATE & TIME (PH)</th><th>ANIMAL</th><th>GROUP</th><th className="text-end">ACTUAL PRICE</th><th>BUYER</th><th>REFERENCE</th><th>STATUS</th><th className="text-end">ACTION</th></tr></thead><tbody>{sortedSales.map((sale, i) => <tr key={sale.id ?? i}><td><strong>{new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium' }).format(new Date(sale.createdAt))}</strong><small className="d-block text-secondary">{new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(sale.createdAt))} PHT</small></td><td><strong>{animalById.get(sale.livestockId)?.name ?? sale.livestockId.slice(0, 8)}</strong><small className="d-block text-secondary">{animalById.get(sale.livestockId)?.tagNumber ?? sale.livestockId}</small></td><td>{sale.group ? <><strong>{sale.group.groupNumber}</strong><small className="d-block text-secondary">{sale.group.name}</small></> : '—'}</td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td><td>{sale.isVoided ? <span className="badge bg-secondary">Not Sold</span> : <span className="badge bg-success">Sold</span>}</td><td className="text-end">{!sale.isVoided && <button type="button" className="btn btn-sm btn-outline-warning" disabled={voidingSale} onClick={() => void markNotSold(sale)} title="Reverse mistaken sale">Mark Not Sold</button>}</td></tr>)}</tbody></table></div>}
     </section>
   </div>;
 }
