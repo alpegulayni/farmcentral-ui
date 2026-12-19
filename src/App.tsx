@@ -4,6 +4,7 @@ import ReproductionPage from './ReproductionPage';
 import ProductionPage from './ProductionPage';
 import SettingsPage from './SettingsPage';
 import LivestockPricingPage from './LivestockPricingPage';
+import GeneralLivestockExpensesPage from './GeneralLivestockExpensesPage';
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { useGetLivestockQuery, type Livestock, type CreateLivestockRequest, useCreateLivestockMutation, useUploadLivestockPhotoMutation, useLazyGetLivestockQuery, useUpdateLivestockMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, type HealthRecordStatus, type PreventiveTreatmentType } from './app/services/farmCentralApi';
 
@@ -16,6 +17,7 @@ const navItems = [
   { label: 'Reproduction', to: '/reproduction', icon: 'bi-gender-female' },
   { label: 'Production', to: '/production', icon: 'bi-diagram-3' },
   { label: 'Expenses', to: '/expenses', icon: 'bi-wallet2' },
+  { label: 'General Livestock Expenses', to: '/general-livestock-expenses', icon: 'bi-cash-stack' },
   { label: 'Reports', to: '/reports', icon: 'bi-bar-chart' },
 ];
 
@@ -43,7 +45,7 @@ function App() {
           <div className="breadcrumb-text">Workspace <i className="bi bi-chevron-right" /> <strong>Farm overview</strong></div>
           <div className="topbar-actions"><button className="btn icon-button" aria-label="Notifications"><i className="bi bi-bell" /><span className="notification-dot" /></button><div className="user-avatar">AG</div><div className="user-meta"><strong>Farm Admin</strong><small>Administrator</small></div><i className="bi bi-chevron-down user-chevron" /></div>
         </header>
-        <main className="page-content"><Routes><Route path="/" element={<Dashboard />} /><Route path="/livestock" element={<LivestockPage />} /><Route path="/livestock-pricing" element={<LivestockPricingPage />} /><Route path="/feeding" element={<FeedingPage />} /><Route path="/health" element={<HealthRecordsPage />} /><Route path="/reproduction" element={<ReproductionPage />} /><Route path="/production" element={<ProductionPage />} /> <Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<ComingSoon />} /></Routes></main>
+        <main className="page-content"><Routes><Route path="/" element={<Dashboard />} /><Route path="/livestock" element={<LivestockPage />} /><Route path="/livestock-pricing" element={<LivestockPricingPage />} /><Route path="/feeding" element={<FeedingPage />} /><Route path="/health" element={<HealthRecordsPage />} /><Route path="/reproduction" element={<ReproductionPage />} /><Route path="/production" element={<ProductionPage />} /> <Route path="/general-livestock-expenses" element={<GeneralLivestockExpensesPage />} /> <Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<ComingSoon />} /></Routes></main>
         <footer className="app-footer"><span>© {new Date().getFullYear()} FarmCentral</span><span>Farm operations, made clearer.</span></footer>
       </div>
       {sidebarOpen && <button className="sidebar-backdrop d-lg-none" onClick={() => setSidebarOpen(false)} aria-label="Close navigation" />}
