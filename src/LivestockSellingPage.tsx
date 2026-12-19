@@ -6,7 +6,7 @@ const money = (value?: number | null) => value == null ? '—' : new Intl.Number
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function LivestockSellingPage() {
-  const { data: livestockData, isLoading: loadingLivestock, refetch } = useGetLivestockQuery({ status: 'Active', page: 1, pageSize: 200 });
+  const { data: livestockData, isLoading: loadingLivestock, refetch } = useGetLivestockQuery({ page: 1, pageSize: 500 });
   const { data: pricingData, isLoading: loadingPricing, isError: pricingError } = useGetLivestockPricingQuery(undefined);
   const { data: sales = [], isLoading: loadingSales } = useGetLivestockSalesQuery();
   const [sellLivestock, { isLoading: saving, error }] = useSellLivestockMutation();
@@ -18,7 +18,9 @@ export default function LivestockSellingPage() {
   const [notes, setNotes] = useState('');
   const [success, setSuccess] = useState('');
   const pricingById = useMemo(() => new Map((pricingData?.items ?? []).map(x => [x.livestockId, x])), [pricingData]);
-  const animals = livestockData?.items ?? [];
+  const allAnimals = livestockData?.items ?? [];
+  const animals = allAnimals.filter(x => x.status === 'Active');
+  const animalById = new Map(allAnimals.map(x => [x.id, x]));
   const selected = animals.filter(x => selectedIds.includes(x.id));
   const totalActual = selected.reduce((sum, x) => sum + parseAmountInput(actualPrices[x.id] ?? ''), 0);
   const totalSuggested = selected.reduce((sum, x) => sum + (pricingById.get(x.id)?.suggestedSellingAmount ?? 0), 0);
@@ -87,7 +89,7 @@ export default function LivestockSellingPage() {
     </form>
     <section className="content-card selling-card">
       <div className="card-heading"><div><h2>Recent sales</h2><p>Previously recorded livestock sales.</p></div></div>
-      {loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>DATE</th><th>ANIMAL</th><th className="text-end">ACTUAL PRICE</th><th>BUYER</th><th>REFERENCE</th></tr></thead><tbody>{sales.map((sale, i) => <tr key={sale.id ?? i}><td>{new Date(sale.transactionDate).toLocaleDateString('en-PH')}</td><td><strong>{sale.livestockId.slice(0, 8)}</strong><small className="d-block text-secondary">{sale.livestockId}</small></td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td></tr>)}</tbody></table></div>}
+      {loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>DATE</th><th>ANIMAL</th><th className="text-end">ACTUAL PRICE</th><th>BUYER</th><th>REFERENCE</th></tr></thead><tbody>{sales.map((sale, i) => <tr key={sale.id ?? i}><td>{new Date(sale.transactionDate).toLocaleDateString('en-PH')}</td><td><strong>{animalById.get(sale.livestockId)?.name ?? sale.livestockId.slice(0, 8)}</strong><small className="d-block text-secondary">{animalById.get(sale.livestockId)?.tagNumber ?? sale.livestockId}</small></td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td></tr>)}</tbody></table></div>}
     </section>
   </div>;
 }
