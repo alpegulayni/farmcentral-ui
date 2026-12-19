@@ -577,3 +577,37 @@
 .pricing-page .pricing-table .pricing-animal-name strong{color:#f0f5fb}
 .pricing-page .pricing-table .pricing-animal-name small{color:#91a3b8}
 .pricing-page .pricing-table .pricing-suggested{color:#8ee0b7!important}
+
+
+/* Production-group member pricing: show each animal's own recommended amount. */
+.pricing-group-members .pricing-group-member-row{
+  display:grid;
+  grid-template-columns:minmax(150px,1.5fr) minmax(110px,1fr) minmax(160px,1.2fr);
+  align-items:center;
+  gap:12px;
+}
+.pricing-group-members .pricing-group-member-header{
+  background:#1c3047;
+  color:#91a3b8;
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+}
+.pricing-group-members .pricing-group-member-row>span:last-child,
+.pricing-group-members .pricing-group-member-row>strong{
+  text-align:right;
+}
+.pricing-group-members .pricing-group-member-row>strong{
+  color:#9ce5bd;
+}
+@media(max-width:767.98px){
+  .pricing-group-members .pricing-group-member-row{
+    grid-template-columns:1fr 1fr;
+  }
+  .pricing-group-members .pricing-group-member-header{
+    display:none;
+  }
+  .pricing-group-members .pricing-group-member-row>strong{
+    grid-column:2;
+  }
+}
