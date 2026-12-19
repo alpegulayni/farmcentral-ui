@@ -50,6 +50,7 @@ export default function LivestockPricingPage() {
       <Kpi label="Animals evaluated" value={data?.totalAnimals.toLocaleString() ?? (isLoading ? '—' : '0')} icon="bi-clipboard2-pulse" />
       <Kpi label="Total raising cost" value={money(data?.totalRaisingCost)} icon="bi-wallet2" />
       <Kpi label="Estimated market value" value={money(data?.totalEstimatedMarketValue)} icon="bi-graph-up-arrow" />
+      <Kpi label="Suggested selling amount" value={margin === undefined ? 'Set a margin' : money(data?.totalSuggestedSellingAmount)} icon="bi-tag" />
       <Kpi label="Expected profit" value={margin === undefined ? 'Set a margin' : money(data?.totalExpectedProfit)} icon="bi-cash-coin" />
     </div>
 
@@ -59,7 +60,7 @@ export default function LivestockPricingPage() {
       {isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
         rows.length === 0 ? <div className="empty-state"><div className="empty-icon"><i className="bi bi-calculator" /></div><strong>No active livestock to evaluate</strong><span>Register livestock and record their purchase, consumption, and expense details.</span></div> :
         <div className="table-responsive"><table className="table pricing-table align-middle mb-0">
-          <thead><tr><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">ACQUISITION COST</th><th className="text-end">FEED COST</th><th className="text-end">TOTAL COST</th><th className="text-end">BREAK-EVEN / KG</th><th className="text-end">SUGGESTED / KG</th><th>DETAILS</th></tr></thead>
+          <thead><tr><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">ACQUISITION COST</th><th className="text-end">FEED COST</th><th className="text-end">TOTAL COST</th><th className="text-end">MARKET VALUE</th><th className="text-end">BREAK-EVEN / KG</th><th className="text-end">SUGGESTED / KG</th><th className="text-end">SUGGESTED SELLING AMOUNT</th><th>DETAILS</th></tr></thead>
           <tbody>{rows.map(animal => <AnimalRows key={animal.livestockId} animal={animal} expanded={expandedAnimal === animal.livestockId} onToggle={() => setExpandedAnimal(expandedAnimal === animal.livestockId ? null : animal.livestockId)} />)}</tbody>
         </table></div>}
     </section>
@@ -77,6 +78,7 @@ export default function LivestockPricingPage() {
             <GroupMetric label="Feed cost" value={money(groupQuery.data.feedCost)} />
             <GroupMetric label="Break-even / kg" value={money(groupQuery.data.breakEvenPricePerKg)} />
             <GroupMetric label="Suggested / kg" value={money(groupQuery.data.suggestedPricePerKg)} />
+            <GroupMetric label="Suggested selling amount" value={money(groupQuery.data.suggestedSellingAmount)} />
             <GroupMetric label="Expected profit" value={money(groupQuery.data.expectedProfit)} />
           </div>
           <div className="pricing-group-members"><strong>Members included in calculation</strong>{groupQuery.data.animals.map(animal => <div key={animal.livestockId}><span>{animal.tagNumber} · {animal.name}</span><span>{money(animal.totalRaisingCost)}</span></div>)}</div>
@@ -94,11 +96,13 @@ function AnimalRows({ animal, expanded, onToggle }: { animal: AnimalPricingResul
       <td className="text-end">{money(animal.acquisitionCost)}</td>
       <td className="text-end">{money(animal.feedCost)}</td>
       <td className="text-end fw-semibold">{money(animal.totalRaisingCost)}</td>
+      <td className="text-end">{money(animal.estimatedMarketValue)}</td>
       <td className="text-end">{money(animal.breakEvenPricePerKg)}</td>
       <td className="text-end pricing-suggested">{money(animal.suggestedPricePerKg)}</td>
+      <td className="text-end pricing-suggested">{money(animal.suggestedSellingAmount)}</td>
       <td><button className="btn btn-sm btn-outline-secondary pricing-detail-button" onClick={onToggle} aria-expanded={expanded}><i className={`bi bi-chevron-${expanded ? 'up' : 'down'} me-1`} />{expanded ? 'Hide' : 'View'}</button></td>
     </tr>
-    {expanded && <tr className="pricing-breakdown-row"><td colSpan={9}>
+    {expanded && <tr className="pricing-breakdown-row"><td colSpan={11}>
       <div className="pricing-breakdown">
         <div className="pricing-breakdown-heading"><div><strong>Cost breakdown · {animal.name}</strong><small>Each line is linked to its source record in FarmCentral.</small></div><span className={animal.dataComplete ? 'pricing-data-complete' : 'pricing-data-incomplete'}>{animal.dataComplete ? 'Data available' : 'Incomplete data'}</span></div>
         <div className="table-responsive"><table className="table table-sm mb-0"><thead><tr><th>COST TYPE</th><th>SOURCE</th><th>DATE</th><th className="text-end">QTY (KG)</th><th className="text-end">UNIT COST</th><th className="text-end">AMOUNT</th><th>RECORD ID</th></tr></thead><tbody>
