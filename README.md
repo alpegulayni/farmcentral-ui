@@ -60,6 +60,47 @@ The shared dev API must allow the frontend origin through CORS. It currently use
 
 Environment variables prefixed with `VITE_` are bundled into the browser app. Never put secrets or credentials in these files.
 
+## Feature overview
+
+The diagram below groups the FarmCentral workspace by the farm workflows it supports. It is a feature map, not a process sequence.
+
+```mermaid
+flowchart TB
+    FC["FarmCentral"]
+
+    FC --> OVERVIEW["Farm overview"]
+    FC --> ANIMALS["Livestock management"]
+    FC --> CARE["Animal care"]
+    FC --> OPERATIONS["Farm operations"]
+    FC --> FINANCE["Farm finances"]
+    FC --> INSIGHTS["Insights and administration"]
+
+    OVERVIEW --> DASH["Dashboard and farm snapshot"]
+
+    ANIMALS --> REG["Animal profiles and registration"]
+    ANIMALS --> PHOTO["Livestock photos"]
+    ANIMALS --> PRICE["Smart livestock pricing"]
+
+    CARE --> FEED["Feeding records"]
+    CARE --> HEALTH["Health records"]
+    CARE --> PREVENT["Preventive treatments"]
+    CARE --> REPRO["Reproduction"]
+
+    OPERATIONS --> PROD["Production groups and records"]
+
+    FINANCE --> INDIV["Individual livestock expenses"]
+    FINANCE --> GROUP["Production-group expenses"]
+    FINANCE --> GENERAL["General livestock expenses"]
+    FINANCE --> FIFO["Feed purchases and FIFO consumption"]
+
+    INSIGHTS --> REPORTS["Reports"]
+    INSIGHTS --> SETTINGS["Farm settings"]
+
+    PRICE -. "cost inputs" .-> INDIV
+    PRICE -. "cost inputs" .-> GROUP
+    PRICE -. "feed costing" .-> FIFO
+```
+
 ## Current modules
 
 - Overview dashboard with livestock summaries and recent records
