@@ -11,7 +11,7 @@ export default function LivestockSellingPage() {
   const pricingMargin = pricingSettings?.targetProfitMargin ?? undefined;
   const { data: pricingData, isLoading: loadingPricing, isError: pricingError, refetch: refetchPricing } = useGetLivestockPricingQuery(pricingMargin);
   const [salesGroupId, setSalesGroupId] = useState('');
-  const [salesSort, setSalesSort] = useState('newest');
+  const [salesSort, setSalesSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'createdAt', direction: 'desc' });
   const { data: groupsData = [] } = useGetProductionGroupsQuery();
   const { data: sales = [], isLoading: loadingSales } = useGetLivestockSalesQuery(salesGroupId ? { groupId: salesGroupId } : undefined);
   const groups = groupsData.map(item => 'group' in item ? item.group : item);
@@ -30,11 +30,28 @@ export default function LivestockSellingPage() {
   const allAnimals = livestockData?.items ?? [];
   const animals = allAnimals.filter(x => x.status === 'Active');
   const animalById = new Map(allAnimals.map(x => [x.id, x]));
-  const sortedSales = [...sales].sort((a,b) => {
-    if (salesSort === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-    if (salesSort === 'highest') return (b.actualSellingPrice ?? 0) - (a.actualSellingPrice ?? 0);
-    if (salesSort === 'lowest') return (a.actualSellingPrice ?? 0) - (b.actualSellingPrice ?? 0);
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  const sortSalesBy = (key: string) => setSalesSort(current => ({
+    key,
+    direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc',
+  }));
+  const sortIndicator = (key: string) => salesSort.key !== key ? '↕' : salesSort.direction === 'asc' ? '↑' : '↓';
+  const sortedSales = [...sales].sort((a, b) => {
+    const animalA = animalById.get(a.livestockId);
+    const animalB = animalById.get(b.livestockId);
+    const values: Record<string, [string | number, string | number]> = {
+      createdAt: [new Date(a.createdAt).getTime(), new Date(b.createdAt).getTime()],
+      animal: [animalA?.name ?? a.livestockId, animalB?.name ?? b.livestockId],
+      group: [a.group?.name ?? '', b.group?.name ?? ''],
+      amount: [a.actualSellingPrice ?? 0, b.actualSellingPrice ?? 0],
+      buyer: [a.partyName ?? '', b.partyName ?? ''],
+      reference: [a.referenceNumber ?? '', b.referenceNumber ?? ''],
+      status: [a.isVoided ? 'Not Sold' : 'Sold', b.isVoided ? 'Not Sold' : 'Sold'],
+    };
+    const [left, right] = values[salesSort.key] ?? values.createdAt;
+    const result = typeof left === 'number' && typeof right === 'number'
+      ? left - right
+      : String(left).localeCompare(String(right), 'en', { sensitivity: 'base' });
+    return salesSort.direction === 'asc' ? result : -result;
   });
   const selected = animals.filter(x => selectedIds.includes(x.id));
   const totalActual = selected.reduce((sum, x) => sum + parseAmountInput(actualPrices[x.id] ?? ''), 0);
@@ -95,7 +112,7 @@ export default function LivestockSellingPage() {
         <div className="card-heading"><div><h2>Select livestock to sell</h2><p>Choose one animal or select several for a bulk sale.</p></div><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => selectAll(selectedIds.length !== animals.length)} disabled={!animals.length}>{selectedIds.length === animals.length ? 'Clear selection' : 'Select all'}</button></div>
         {loadingLivestock || loadingPricing || loadingSettings ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading livestock and suggested prices...</div> :
           animals.length === 0 ? <div className="empty-state"><strong>No active livestock available</strong><span>Only active animals can be sold.</span></div> :
-          <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>SELECT</th><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">SUGGESTED SELLING PRICE</th><th className="text-end">ACTUAL SELLING PRICE (₱)</th><th className="text-end">DIFFERENCE</th></tr></thead><tbody>{animals.map(animal => {
+          <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>SELECT</th><th><button type="button" className="selling-sort-button" onClick={() => sortSalesBy('animal')} aria-label="Sort by ANIMAL">ANIMAL<span aria-hidden="true">{sortIndicator('animal')}</span></button></th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">SUGGESTED SELLING PRICE</th><th className="text-end">ACTUAL SELLING PRICE (₱)</th><th className="text-end">DIFFERENCE</th></tr></thead><tbody>{animals.map(animal => {
             const pricing = pricingById.get(animal.id);
             const chosen = selectedIds.includes(animal.id);
             const actual = parseAmountInput(actualPrices[animal.id] ?? '');
@@ -112,8 +129,8 @@ export default function LivestockSellingPage() {
       </section>
     </form>
     <section className="content-card selling-card">
-      <div className="card-heading selling-history-heading"><div><h2>Recent sales</h2><p>Previously recorded livestock sales, with Philippine local transaction times.</p></div><div className="selling-history-filters"><div><label htmlFor="sales-group-filter">Group</label><select id="sales-group-filter" className="form-select form-select-sm" value={salesGroupId} onChange={e => setSalesGroupId(e.target.value)}><option value="">All groups</option>{groups.map(g => <option key={g.id} value={g.id}>{g.groupNumber} · {g.name}</option>)}</select></div><div><label htmlFor="sales-sort">Sort by</label><select id="sales-sort" className="form-select form-select-sm" value={salesSort} onChange={e => setSalesSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest">Highest amount</option><option value="lowest">Lowest amount</option></select></div></div></div>
-      {saleActionError && <div className="alert alert-danger">{saleActionError}</div>}{loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>TRANSACTION DATE & TIME (PH)</th><th>ANIMAL</th><th>GROUP</th><th className="text-end">ACTUAL PRICE</th><th>BUYER</th><th>REFERENCE</th><th>STATUS</th><th className="text-end">ACTION</th></tr></thead><tbody>{sortedSales.map((sale, i) => <tr key={sale.id ?? i}><td><strong>{new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium' }).format(new Date(sale.createdAt))}</strong><small className="d-block text-secondary">{new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(sale.createdAt))} PHT</small></td><td><strong>{animalById.get(sale.livestockId)?.name ?? sale.livestockId.slice(0, 8)}</strong><small className="d-block text-secondary">{animalById.get(sale.livestockId)?.tagNumber ?? sale.livestockId}</small></td><td>{sale.group ? <><strong>{sale.group.groupNumber}</strong><small className="d-block text-secondary">{sale.group.name}</small></> : '—'}</td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td><td>{sale.isVoided ? <span className="badge bg-secondary">Not Sold</span> : <span className="badge bg-success">Sold</span>}</td><td className="text-end">{!sale.isVoided && <button type="button" className="btn btn-sm btn-outline-warning" disabled={voidingSale} onClick={() => void markNotSold(sale)} title="Reverse mistaken sale">Mark Not Sold</button>}</td></tr>)}</tbody></table></div>}
+      <div className="card-heading selling-history-heading"><div><h2>Recent sales</h2><p>Previously recorded livestock sales, with Philippine local transaction times.</p></div><div className="selling-history-filters"><div><label htmlFor="sales-group-filter">Filter by group</label><select id="sales-group-filter" className="form-select form-select-sm" value={salesGroupId} onChange={e => setSalesGroupId(e.target.value)}><option value="">All groups</option>{groups.map(g => <option key={g.id} value={g.id}>{g.groupNumber} · {g.name}</option>)}</select></div></div></div>
+      {saleActionError && <div className="alert alert-danger">{saleActionError}</div>}{loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th><button type="button" className="selling-sort-button" onClick={() => sortSalesBy('createdAt')} aria-label="Sort by TRANSACTION DATE & TIME (PH)">TRANSACTION DATE & TIME (PH)<span aria-hidden="true">{sortIndicator('createdAt')}</span></button></th><th>ANIMAL</th><th><button type="button" className="selling-sort-button" onClick={() => sortSalesBy('group')} aria-label="Sort by GROUP">GROUP<span aria-hidden="true">{sortIndicator('group')}</span></button></th><th className="text-end"><button type="button" className="selling-sort-button" onClick={() => sortSalesBy('amount')} aria-label="Sort by ACTUAL PRICE">ACTUAL PRICE<span aria-hidden="true">{sortIndicator('amount')}</span></button></th><th><button type="button" className="selling-sort-button" onClick={() => sortSalesBy('buyer')} aria-label="Sort by BUYER">BUYER<span aria-hidden="true">{sortIndicator('buyer')}</span></button></th><th><button type="button" className="selling-sort-button" onClick={() => sortSalesBy('reference')} aria-label="Sort by REFERENCE">REFERENCE<span aria-hidden="true">{sortIndicator('reference')}</span></button></th><th><button type="button" className="selling-sort-button" onClick={() => sortSalesBy('status')} aria-label="Sort by STATUS">STATUS<span aria-hidden="true">{sortIndicator('status')}</span></button></th><th className="text-end">ACTION</th></tr></thead><tbody>{sortedSales.map((sale, i) => <tr key={sale.id ?? i}><td><strong>{new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium' }).format(new Date(sale.createdAt))}</strong><small className="d-block text-secondary">{new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(sale.createdAt))} PHT</small></td><td><strong>{animalById.get(sale.livestockId)?.name ?? sale.livestockId.slice(0, 8)}</strong><small className="d-block text-secondary">{animalById.get(sale.livestockId)?.tagNumber ?? sale.livestockId}</small></td><td>{sale.group ? <><strong>{sale.group.groupNumber}</strong><small className="d-block text-secondary">{sale.group.name}</small></> : '—'}</td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td><td>{sale.isVoided ? <span className="badge bg-secondary">Not Sold</span> : <span className="badge bg-success">Sold</span>}</td><td className="text-end">{!sale.isVoided && <button type="button" className="btn btn-sm btn-outline-warning" disabled={voidingSale} onClick={() => void markNotSold(sale)} title="Reverse mistaken sale">Mark Not Sold</button>}</td></tr>)}</tbody></table></div>}
     </section>
   </div>;
 }
