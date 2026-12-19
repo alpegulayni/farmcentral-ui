@@ -17,6 +17,15 @@ const date = (value?: string | null) => value ? new Date(value).toLocaleDateStri
 
 export default function LivestockPricingPage() {
   const [marginInput, setMarginInput] = useState('');
+  const { data: farmPricingSettings, isLoading: settingsLoading, isError: settingsError } = useGetFarmLivestockPricingSettingsQuery();
+  const [saveFarmPricingSettings, { isLoading: isSavingMargin }] = useSaveFarmLivestockPricingSettingsMutation();
+  const settingsLoaded = farmPricingSettings !== undefined || (!settingsLoading && settingsError);
+
+  useEffect(() => {
+    if (farmPricingSettings) {
+      setMarginInput(farmPricingSettings.targetProfitMargin == null ? '' : String(farmPricingSettings.targetProfitMargin));
+    }
+  }, [farmPricingSettings]);
   const [selectedGroup, setSelectedGroup] = useState('');
   const [expandedAnimal, setExpandedAnimal] = useState<string | null>(null);
   const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
