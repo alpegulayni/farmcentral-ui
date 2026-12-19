@@ -17,7 +17,28 @@ export default function LivestockProfitabilityPage() {
   const { data: livestockData } = useGetLivestockQuery({ page: 1, pageSize: 500 });
   const { data: allocationRows = [], isLoading: loadingAllocations, isError: allocationsError } = useGetAllGeneralLivestockExpenseAllocationsQuery();
   const animalById = useMemo(() => new Map((livestockData?.items ?? []).map(animal => [animal.id, animal])), [livestockData]);
-  const recentSales = useMemo(() => salesData.filter(sale => !sale.isVoided).slice(0, 10), [salesData]);
+  const recentSales = useMemo(() => {
+    const grouped = new Map<string, {
+      key: string; transactionDate: string; partyName?: string | null; referenceNumber?: string | null;
+      notes?: string | null; group: string; animalCount: number; totalAmount: number;
+    }>();
+    salesData.filter(sale => !sale.isVoided).forEach(sale => {
+      // Bulk sale details are shared by every animal in the same recorded sale.
+      const key = [sale.transactionDate, sale.partyName ?? '', sale.referenceNumber ?? '', sale.notes ?? ''].join('|');
+      const animal = animalById.get(sale.livestockId);
+      const current = grouped.get(key) ?? {
+        key, transactionDate: sale.transactionDate, partyName: sale.partyName,
+        referenceNumber: sale.referenceNumber, notes: sale.notes,
+        group: sale.group ? sale.group.groupNumber + ' · ' + sale.group.name : 'No group',
+        animalCount: 0, totalAmount: 0,
+      };
+      current.animalCount += 1;
+      current.totalAmount += sale.actualSellingPrice ?? 0;
+      if (animal?.type && !current.group.includes(animal.type)) current.group = current.group === 'No group' ? animal.type : current.group + ', ' + animal.type;
+      grouped.set(key, current);
+    });
+    return [...grouped.values()].sort((a, b) => b.transactionDate.localeCompare(a.transactionDate)).slice(0, 10);
+  }, [salesData, animalById]);
   const groups: ProductionGroup[] = groupsData.map(x => 'group' in x ? x.group : x);
   const rows = data?.sales ?? [];
   const toggle = (id: string) => setExpanded(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
@@ -35,17 +56,18 @@ export default function LivestockProfitabilityPage() {
     </section>
 
     <section className="content-card mb-3">
-      <div className="card-heading"><div><h2>Recent livestock sales</h2><p>Latest 10 completed sales, newest first.</p></div><span className="badge text-bg-light">{recentSales.length} sales</span></div>
+      <div className="card-heading"><div><h2>Recent livestock sales</h2><p>Latest 10 sale transactions. Animals sold together are combined into one entry.</p></div><span className="badge text-bg-light">{recentSales.length} transactions</span></div>
       {recentSalesError && <div className="alert alert-warning">Could not load recent sales. Check the livestock sales API and retry.</div>}
       {loadingRecentSales ? <div className="empty-state">Loading recent sales...</div> : recentSales.length === 0 ? <div className="empty-state"><strong>No completed sales yet</strong><span>New livestock sales will appear here.</span></div> :
         <div className="table-responsive"><table className="table livestock-table align-middle mb-0">
-          <thead><tr><th>SALE DATE</th><th>ANIMAL</th><th>TYPE / GROUP</th><th>BUYER</th><th>REFERENCE</th><th className="text-end">SALE AMOUNT</th></tr></thead>
-          <tbody>{recentSales.map(sale => { const animal = animalById.get(sale.livestockId); return <tr key={sale.id}>
+          <thead><tr><th>SALE DATE</th><th>SALE GROUP</th><th>ANIMALS SOLD</th><th>BUYER</th><th>REFERENCE</th><th className="text-end">TOTAL SALE AMOUNT</th></tr></thead>
+          <tbody>{recentSales.map(sale => <tr key={sale.key}>
             <td>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')}</td>
-            <td><strong>{animal?.name ?? 'Unknown animal'}</strong><small className="d-block text-muted">{animal?.tagNumber ?? sale.livestockId}</small></td>
-            <td>{animal?.type ?? '—'}<small className="d-block text-muted">{sale.group ? sale.group.groupNumber + ' · ' + sale.group.name : 'No group'}</small></td>
-            <td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td>
-          </tr>; })}</tbody>
+            <td><strong>{sale.group}</strong>{sale.notes ? <small className="d-block text-muted">{sale.notes}</small> : null}</td>
+            <td>{sale.animalCount} livestock</td>
+            <td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td>
+            <td className="text-end fw-semibold">{money(sale.totalAmount)}</td>
+          </tr>)}</tbody>
         </table></div>
       }
     </section>
