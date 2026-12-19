@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   useGetLivestockPricingQuery,
   useGetProductionGroupsQuery,
@@ -13,10 +13,37 @@ const money = (value?: number | null) => value == null
 const number = (value?: number | null, digits = 2) => value == null ? '—' : value.toLocaleString('en-PH', { maximumFractionDigits: digits });
 const date = (value?: string | null) => value ? new Date(value).toLocaleDateString('en-PH') : '—';
 
+const TARGET_MARGIN_STORAGE_KEY = 'farmcentral.smartLivestockPricing.targetProfitMargin';
+
+function loadSavedMargin(): string {
+  try {
+    const saved = window.localStorage.getItem(TARGET_MARGIN_STORAGE_KEY);
+    if (saved === null) return '';
+    const value = Number(saved);
+    return Number.isFinite(value) && value >= 0 && value < 100 ? saved : '';
+  } catch {
+    return '';
+  }
+}
+
 export default function LivestockPricingPage() {
-  const [marginInput, setMarginInput] = useState('');
+  const [marginInput, setMarginInput] = useState(loadSavedMargin);
   const [selectedGroup, setSelectedGroup] = useState('');
   const [expandedAnimal, setExpandedAnimal] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      if (marginInput.trim() === '') {
+        window.localStorage.removeItem(TARGET_MARGIN_STORAGE_KEY);
+        return;
+      }
+      const value = Number(marginInput);
+      if (Number.isFinite(value) && value >= 0 && value < 100)
+        window.localStorage.setItem(TARGET_MARGIN_STORAGE_KEY, marginInput);
+    } catch {
+      // Pricing remains usable if browser storage is unavailable.
+    }
+  }, [marginInput]);
+
   const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
   const marginValid = margin === undefined || (Number.isFinite(margin) && margin >= 0 && margin < 100);
   const { data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery(marginValid ? margin : undefined);
