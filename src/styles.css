@@ -611,3 +611,48 @@
     grid-column:2;
   }
 }
+
+/* General livestock expenses: keep the ledger fully aligned with FarmCentral's dark UI. */
+.general-expense-page{display:flex;flex-direction:column;gap:18px}
+.general-expense-page .page-heading{margin-bottom:2px}
+.general-expense-summary{margin:0}
+.general-expense-stat{min-height:124px;padding:17px 19px;background:linear-gradient(145deg,#1b2b40 0%,#17263a 100%)}
+.general-expense-stat-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.general-expense-stat .stat-value{margin-top:11px;font-size:25px}
+.general-expense-stat-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;font-size:14px}
+.general-expense-stat-icon.green{background:#173e32;color:#75d9a9}
+.general-expense-stat-icon.blue{background:#1d3852;color:#8bc5f2}
+.general-expense-stat-icon.amber{background:#453821;color:#edc178}
+.general-expense-ledger{padding:0;overflow:hidden}
+.general-expense-ledger>.card-heading{padding:19px 20px;margin:0;border-bottom:1px solid var(--border)}
+.general-expense-refresh{border-color:#40536b;color:#c3cfdd;background:#192b40;font-size:11px}
+.general-expense-refresh:hover:not(:disabled){background:#263b54;border-color:#5a7594;color:#fff}
+.general-expense-table-wrap{width:100%;overflow-x:auto}
+.general-expense-table{min-width:940px;--bs-table-bg:#192a3e;--bs-table-color:#dce6f1;--bs-table-border-color:#30445c;--bs-table-hover-bg:#223951;--bs-table-hover-color:#f4f7fb;color:#dce6f1;background:#192a3e}
+.general-expense-table>thead>tr>th{padding:13px 15px;background:#22364e!important;color:#aebfd3!important;border-color:#405670!important;font-size:10px;font-weight:700;letter-spacing:.045em;text-transform:uppercase;white-space:nowrap}
+.general-expense-table>tbody>tr>td{padding:14px 15px;background:#192a3e!important;color:#d5dfeb;border-color:#30445c!important;font-size:11px;vertical-align:middle;white-space:nowrap;box-shadow:none!important}
+.general-expense-table>tbody>tr:hover>td{background:#223951!important;color:#f4f7fb}
+.general-expense-table>tbody>tr:last-child>td{border-bottom:0}
+.general-expense-date{color:#aebed0!important;font-variant-numeric:tabular-nums}
+.general-expense-type{display:inline-flex;padding:5px 9px;border:1px solid #3a526d;border-radius:6px;background:#20364e;color:#c6def7;font-size:10px;font-weight:700}
+.general-expense-description{min-width:190px}
+.general-expense-description strong,.general-expense-description small{display:block}
+.general-expense-description strong{color:#f0f5fb;font-size:12px;font-weight:650}
+.general-expense-description small{margin-top:4px;color:#91a3b8;font-size:10px}
+.general-expense-amount{color:#f0f5fb!important;font-weight:700;font-variant-numeric:tabular-nums}
+.general-expense-remaining{color:#9ce2bd!important;font-weight:650;font-variant-numeric:tabular-nums}
+.general-expense-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:20px;font-size:9px;font-weight:700;white-space:nowrap}
+.general-expense-status.pending{background:#453821;color:#edc178;border:1px solid #6a512b}
+.general-expense-status.partial{background:#1d3852;color:#8bc5f2;border:1px solid #315b7e}
+.general-expense-status.complete{background:#173e32;color:#82dfb2;border:1px solid #28664d}
+.general-expense-alert{margin-bottom:0}
+@media(max-width:767.98px){
+ .general-expense-page{gap:14px}
+ .general-expense-page .page-heading{gap:14px}
+ .general-expense-ledger>.card-heading{padding:15px;align-items:flex-start;gap:12px}
+ .general-expense-stat{min-height:108px}
+}
+@media(max-width:575.98px){
+ .general-expense-ledger>.card-heading{flex-direction:column}
+ .general-expense-refresh{align-self:flex-start}
+}
