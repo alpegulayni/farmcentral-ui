@@ -691,3 +691,14 @@
 .selling-page .selling-summary strong{font-size:22px;letter-spacing:-.35px}
 .selling-page .selling-submit-row{align-items:center}
 @media(max-width:767.98px){.selling-page .selling-input-wrap{width:160px}.selling-page .selling-table{min-width:990px}}
+
+
+/* Livestock sales history filters */
+.selling-history-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.selling-history-filters{display:flex;align-items:flex-end;gap:10px}
+.selling-history-filters>div{min-width:170px}
+.selling-history-filters label{display:block;margin-bottom:5px;color:#9aabc0;font-size:10px;font-weight:700;letter-spacing:.04em}
+.selling-history-filters .form-select{min-height:35px;border:1px solid #40536d;background-color:#142338;color:#e8eef6;font-size:11px}
+.selling-history-filters .form-select:focus{border-color:#37b77d;box-shadow:0 0 0 3px rgba(55,183,125,.13)}
+.selling-page .selling-table{min-width:1080px}
+@media(max-width:575.98px){.selling-history-filters{width:100%;align-items:stretch;flex-direction:column}.selling-history-filters>div{width:100%}}
