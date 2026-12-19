@@ -161,7 +161,7 @@ export interface SellLivestockRequest {
   referenceNumber?: string;
   notes?: string;
 }
-export interface LivestockSaleResult { count: number; saleDate: string; totalAmount: number; }
+export interface LivestockSaleResult { soldCount: number; saleDate: string; totalActualSellingAmount: number; }
 
 export interface PricingAnimalsResponse {
   items: AnimalPricingResult[]; totalAnimals: number; totalRaisingCost: number;
@@ -276,7 +276,7 @@ export const farmCentralApi = createApi({
       query: body => ({ url: '/api/v1/farm-settings/livestock-pricing', method: 'PUT', body }),
       invalidatesTags: ['FarmSettings'],
     }),
-    getLivestockSales: builder.query<Array<{ id:string; livestockId:string; livestockName:string; tagNumber:string; transactionDate:string; amount:number; partyName?:string|null; referenceNumber?:string|null; notes?:string|null }>, void>({
+    getLivestockSales: builder.query<Array<{ id:string; livestockId:string; transactionDate:string; actualSellingPrice:number|null; partyName?:string|null; referenceNumber?:string|null; notes?:string|null }>, void>({
       query: () => '/api/v1/livestock-sales',
       providesTags: ['Livestock'],
     }),
