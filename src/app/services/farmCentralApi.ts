@@ -187,7 +187,7 @@ const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 export const farmCentralApi = createApi({
   reducerPath: 'farmCentralApi',
   baseQuery: fetchBaseQuery({ baseUrl: baseUrl.replace(/\/$/, '') }),
-  tagTypes: ['Livestock', 'HealthRecord', 'PreventiveTreatment', 'FeedingRecord', 'HeatRecord', 'BreedingRecord', 'Production', 'Feed'],
+  tagTypes: ['FarmSettings', 'Livestock', 'HealthRecord', 'PreventiveTreatment', 'FeedingRecord', 'HeatRecord', 'BreedingRecord', 'Production', 'Feed'],
   endpoints: (builder) => ({
 
     getDataManagementTables: builder.query<DataManagementTable[], void>({
