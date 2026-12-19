@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery } from './app/services/farmCentralApi';
+import type { ProductionGroup } from './app/services/farmCentralApi';
 
 const money = (value?: number | null) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value ?? 0);
 
@@ -12,7 +13,7 @@ export default function LivestockProfitabilityPage() {
   const params = useMemo(() => ({ from: from || undefined, to: to || undefined, groupId: groupId || undefined, livestockType: livestockType || undefined }), [from, to, groupId, livestockType]);
   const { data, isLoading, isFetching, isError, refetch } = useGetLivestockProfitabilityQuery(params);
   const { data: groupsData = [] } = useGetProductionGroupsQuery();
-  const groups = groupsData.map((x: any) => 'group' in x ? x.group : x);
+  const groups: ProductionGroup[] = groupsData.map(x => 'group' in x ? x.group : x);
   const rows = data?.sales ?? [];
   const toggle = (id: string) => setExpanded(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
   return <>
@@ -21,7 +22,7 @@ export default function LivestockProfitabilityPage() {
       <div className="toolbar flex-wrap">
         <div><label className="form-label mb-1">From</label><input className="form-control" type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></div>
         <div><label className="form-label mb-1">To</label><input className="form-control" type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></div>
-        <div><label className="form-label mb-1">Production group</label><select className="form-select" value={groupId} onChange={e => setGroupId(e.target.value)}><option value="">All groups</option>{groups.map((g: any) => <option key={g.id} value={g.id}>{g.groupNumber} · {g.name}</option>)}</select></div>
+        <div><label className="form-label mb-1">Production group</label><select className="form-select" value={groupId} onChange={e => setGroupId(e.target.value)}><option value="">All groups</option>{groups.map(g => <option key={g.id} value={g.id}>{g.groupNumber} · {g.name}</option>)}</select></div>
         <div><label className="form-label mb-1">Livestock type</label><select className="form-select" value={livestockType} onChange={e => setLivestockType(e.target.value)}><option value="">All types</option>{['Cattle','Goat','Pig','Poultry','Fish','Sheep','Horse','Other'].map(x => <option key={x}>{x}</option>)}</select></div>
         <button className="btn btn-light border align-self-end" onClick={() => { setFrom(''); setTo(''); setGroupId(''); setLivestockType(''); }}>Clear filters</button>
       </div>
