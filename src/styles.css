@@ -659,3 +659,35 @@
 
 /* Livestock selling */
 .selling-page .selling-summary{height:100%;padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:#172437}.selling-summary small,.selling-summary strong{display:block}.selling-summary small{font-size:10px;color:var(--muted)}.selling-summary strong{margin-top:5px;font:700 20px Manrope,sans-serif;color:#edf4fb}.selling-card{padding:20px}.selling-table{--bs-table-bg:transparent;--bs-table-color:#dce4ee;--bs-table-border-color:#2b394c;font-size:11px;min-width:820px}.selling-table thead th{font-size:9px;letter-spacing:.6px;color:#91a2b8;padding:12px 10px}.selling-table tbody td{padding:12px 10px;color:#d2dce8}.selling-table tbody tr.selected td{background:#17392f}.selling-table tbody td strong{color:#edf4fb}.selling-suggested{color:#8fe0b8!important;font-weight:700}.selling-price-input{width:155px;text-align:right}.selling-legend{padding-top:12px;color:#91a2b8;font-size:10px}.selling-legend i{margin-right:5px;color:#8fc8f5}.selling-submit-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;padding-top:17px;border-top:1px solid var(--border)}.selling-submit-row>div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.selling-submit-row small{font-size:10px;color:#91a2b8}.selling-submit-row strong{font:700 19px Manrope,sans-serif;color:#edf4fb}@media(max-width:575.98px){.selling-card{padding:15px 12px}.selling-submit-row{align-items:stretch;flex-direction:column}.selling-submit-row .btn{width:100%}}
+
+
+/* Livestock selling — refined table and pricing hierarchy */
+.selling-page .selling-card{border:1px solid #314258;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden}
+.selling-page .selling-card .card-heading{padding-bottom:15px;border-bottom:1px solid #2d3d52}
+.selling-page .selling-table{min-width:1040px;border-collapse:separate;border-spacing:0}
+.selling-page .selling-table thead th{background:#152337;color:#a8b7ca;font-size:10px;letter-spacing:.055em;font-weight:700;padding:15px 13px;vertical-align:middle}
+.selling-page .selling-table tbody td{background:#1a293d;padding:15px 13px;border-bottom:1px solid #2b3b50;vertical-align:middle}
+.selling-page .selling-table tbody tr:last-child td{border-bottom:0}
+.selling-page .selling-table tbody tr:hover td{background:#20334a}
+.selling-page .selling-table tbody tr.selected td{background:#1b3440}
+.selling-page .selling-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 #42bd86}
+.selling-page .selling-table tbody td:nth-child(2) strong{font-size:12px;font-weight:700;color:#f0f5fa}
+.selling-page .selling-table tbody td:nth-child(2) small{font-size:10px;color:#91a2b8!important;margin-top:4px}
+.selling-page .selling-table .form-check-input{width:16px;height:16px;margin:0;background-color:#142237;border-color:#60738b;cursor:pointer}
+.selling-page .selling-table .form-check-input:checked{background-color:#27a56b;border-color:#27a56b}
+.selling-page .selling-suggested{white-space:nowrap}
+.selling-page .selling-suggested strong{font-size:12px;color:#83e0b2}
+.selling-page .selling-price-hint{font-size:9px;color:#8498ae;margin-top:3px}
+.selling-page .selling-price-unavailable{display:inline-block;max-width:145px;white-space:normal;text-align:right;color:#e5b86d;font-size:10px;line-height:1.35}
+.selling-page .selling-input-wrap{position:relative;width:178px;margin-left:auto}
+.selling-page .selling-input-wrap>span{position:absolute;z-index:1;left:11px;top:50%;transform:translateY(-50%);font-size:11px;color:#94a6bb}
+.selling-page .selling-price-input{width:100%;height:38px;padding-left:27px;padding-right:10px;text-align:right;border:1px solid #40536d;border-radius:7px;background:#122035;color:#f1f5f9;font-size:12px;font-weight:600;box-shadow:none}
+.selling-page .selling-price-input:focus{border-color:#37b77d;background:#14253a;color:#fff;box-shadow:0 0 0 3px rgba(55,183,125,.14)}
+.selling-page .selling-price-input:disabled{opacity:.55;background:#142033;color:#8192a8;border-color:#30435a}
+.selling-page .selling-legend{padding:13px 2px 0;color:#91a2b8;font-size:10px}
+.selling-page .selling-pricing-notice{border:1px solid #66502e;background:#342c20;color:#f1d7a8}
+.selling-page .selling-pricing-notice a{color:#9ce6c0;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.selling-page .selling-summary{border:1px solid #34475f;background:linear-gradient(145deg,#1b2c42,#172437);border-radius:11px;padding:17px 19px}
+.selling-page .selling-summary strong{font-size:22px;letter-spacing:-.35px}
+.selling-page .selling-submit-row{align-items:center}
+@media(max-width:767.98px){.selling-page .selling-input-wrap{width:160px}.selling-page .selling-table{min-width:990px}}
