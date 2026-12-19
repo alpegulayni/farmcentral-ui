@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery } from './app/services/farmCentralApi';
 
 const money = (value?: number | null) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value ?? 0);
-const today = new Date().toISOString().slice(0, 10);
 
 export default function LivestockProfitabilityPage() {
   const [from, setFrom] = useState('');
