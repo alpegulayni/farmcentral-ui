@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   useClearDataMutation,
   useGetDataManagementTablesQuery,
@@ -6,6 +6,8 @@ import {
   type DataClearPreview,
   type DataManagementTable,
 } from './app/services/farmCentralApi';
+
+const EMPTY_TABLES: DataManagementTable[] = [];
 
 interface TreeNode {
   table: DataManagementTable;
@@ -97,7 +99,8 @@ function DataTreeNode({
 }
 
 export default function SettingsPage() {
-  const { data: tables = [], isLoading, isError, refetch } = useGetDataManagementTablesQuery();
+  const { data, isLoading, isError, refetch } = useGetDataManagementTablesQuery();
+  const tables = data ?? EMPTY_TABLES;
   const [previewDataClear, previewState] = usePreviewDataClearMutation();
   const [clearData, clearState] = useClearDataMutation();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -105,10 +108,8 @@ export default function SettingsPage() {
   const [confirmation, setConfirmation] = useState('');
   const tree = useMemo(() => buildTree(tables), [tables]);
   const allKeys = useMemo(() => tables.map((table) => table.key), [tables]);
+  // Start collapsed. Users can expand a branch or use Expand all / Collapse all.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    setExpanded(new Set(allKeys));
-  }, [allKeys]);
 
   const toggleExpand = (key: string) => {
     setExpanded((current) => {
@@ -225,7 +226,14 @@ export default function SettingsPage() {
             <i className="bi bi-trash me-2" />Delete selected data
           </button>
           <small className="d-block text-secondary mt-2">The button becomes available when you type DELETE exactly. The backend may still reject execution while its deletion safety configuration or authorization is disabled.</small>
-          {clearState.isError && <div className="alert alert-danger mt-3">The API rejected the deletion request.</div>}
+          {clearState.isError && <div className="alert alert-danger mt-3">
+            {(() => {
+              const error = clearState.error as { status?: number; data?: { message?: string } } | undefined;
+              return error?.data?.message ?? (error?.status === 503
+                ? 'Data clearing is disabled by the backend safety configuration. The deletion request was not executed.'
+                : 'The API rejected the deletion request. No deletion was confirmed.');
+            })()}
+          </div>}
         </section>
       )}
     </>
