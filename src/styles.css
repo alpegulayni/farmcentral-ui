@@ -536,3 +536,44 @@
 .pricing-group-members>div span:last-child{font-weight:700;color:#9ce5bd}
 .pricing-group-empty{padding:22px 20px;color:#91a3b8;font-size:11px}
 @media(max-width:767.98px){.pricing-controls{align-items:stretch;flex-direction:column}.pricing-margin-control{width:100%}.pricing-group-select{align-items:stretch;flex-direction:column;padding-top:15px}.pricing-group-select label{min-width:0}.pricing-breakdown-heading{align-items:flex-start;flex-direction:column}.pricing-breakdown-total{align-items:flex-start;flex-direction:column}}
+
+
+/* Smart pricing tables: override Bootstrap's default white table surface. */
+.pricing-page .pricing-table,
+.pricing-page .pricing-breakdown .table{
+  --bs-table-bg:#182b40;
+  --bs-table-color:#dce6f1;
+  --bs-table-border-color:#354a62;
+  --bs-table-striped-bg:#1b3047;
+  --bs-table-striped-color:#e4edf6;
+  --bs-table-hover-bg:#243b54;
+  --bs-table-hover-color:#f2f6fb;
+  color:var(--bs-table-color);
+  background-color:#182b40;
+}
+.pricing-page .pricing-table>thead>tr>th,
+.pricing-page .pricing-breakdown .table>thead>tr>th{
+  background-color:#22364e!important;
+  color:#aebfd3!important;
+  border-color:#405670!important;
+}
+.pricing-page .pricing-table>tbody>tr>td,
+.pricing-page .pricing-breakdown .table>tbody>tr>td{
+  background-color:#182b40!important;
+  color:#dce6f1;
+  border-color:#30445c!important;
+  box-shadow:none!important;
+}
+.pricing-page .pricing-table>tbody>tr:hover>td,
+.pricing-page .pricing-breakdown .table>tbody>tr:hover>td{
+  background-color:#243b54!important;
+  color:#f2f6fb;
+}
+.pricing-page .pricing-table .pricing-breakdown-row>td{
+  background-color:#142337!important;
+  box-shadow:none!important;
+}
+.pricing-page .pricing-breakdown .table code{color:#9bcaf2}
+.pricing-page .pricing-table .pricing-animal-name strong{color:#f0f5fb}
+.pricing-page .pricing-table .pricing-animal-name small{color:#91a3b8}
+.pricing-page .pricing-table .pricing-suggested{color:#8ee0b7!important}
