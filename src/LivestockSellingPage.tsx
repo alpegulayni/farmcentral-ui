@@ -12,6 +12,7 @@ export default function LivestockSellingPage() {
   const { data: pricingData, isLoading: loadingPricing, isError: pricingError, refetch: refetchPricing } = useGetLivestockPricingQuery(pricingMargin);
   const [salesGroupId, setSalesGroupId] = useState('');
   const [salesSort, setSalesSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'createdAt', direction: 'desc' });
+  const [livestockSort, setLivestockSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'animal', direction: 'asc' });
   const { data: groupsData = [] } = useGetProductionGroupsQuery();
   const { data: sales = [], isLoading: loadingSales } = useGetLivestockSalesQuery(salesGroupId ? { groupId: salesGroupId } : undefined);
   const groups = groupsData.map(item => 'group' in item ? item.group : item);
@@ -34,7 +35,24 @@ export default function LivestockSellingPage() {
     key,
     direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc',
   }));
-  const sortIndicator = (key: string) => salesSort.key !== key ? '↕' : salesSort.direction === 'asc' ? '↑' : '↓';
+  const sortIndicator = (key: string, sort = salesSort) => sort.key !== key ? '↕' : sort.direction === 'asc' ? '↑' : '↓';
+  const sortLivestockBy = (key: string) => setLivestockSort(current => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }));
+  const sortedAnimals = [...animals].sort((a, b) => {
+    const pricingA = pricingById.get(a.id);
+    const pricingB = pricingById.get(b.id);
+    const actualA = parseAmountInput(actualPrices[a.id] ?? '');
+    const actualB = parseAmountInput(actualPrices[b.id] ?? '');
+    const suggestedA = pricingA?.suggestedSellingAmount ?? 0;
+    const suggestedB = pricingB?.suggestedSellingAmount ?? 0;
+    const values: Record<string, [string | number, string | number]> = {
+      animal: [a.name ?? '', b.name ?? ''], type: [a.type ?? '', b.type ?? ''],
+      weight: [a.currentWeight ?? 0, b.currentWeight ?? 0], suggested: [suggestedA, suggestedB],
+      actual: [actualA, actualB], difference: [actualA - suggestedA, actualB - suggestedB],
+    };
+    const [left, right] = values[livestockSort.key] ?? values.animal;
+    const result = typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right), 'en', { sensitivity: 'base' });
+    return livestockSort.direction === 'asc' ? result : -result;
+  });
   const sortedSales = [...sales].sort((a, b) => {
     const animalA = animalById.get(a.livestockId);
     const animalB = animalById.get(b.livestockId);
@@ -112,7 +130,7 @@ export default function LivestockSellingPage() {
         <div className="card-heading"><div><h2>Select livestock to sell</h2><p>Choose one animal or select several for a bulk sale.</p></div><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => selectAll(selectedIds.length !== animals.length)} disabled={!animals.length}>{selectedIds.length === animals.length ? 'Clear selection' : 'Select all'}</button></div>
         {loadingLivestock || loadingPricing || loadingSettings ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading livestock and suggested prices...</div> :
           animals.length === 0 ? <div className="empty-state"><strong>No active livestock available</strong><span>Only active animals can be sold.</span></div> :
-          <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>SELECT</th><th><button type="button" className="selling-sort-button" onClick={() => sortSalesBy('animal')} aria-label="Sort by ANIMAL">ANIMAL<span aria-hidden="true">{sortIndicator('animal')}</span></button></th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">SUGGESTED SELLING PRICE</th><th className="text-end">ACTUAL SELLING PRICE (₱)</th><th className="text-end">DIFFERENCE</th></tr></thead><tbody>{animals.map(animal => {
+          <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>SELECT</th><th><button type="button" className="selling-sort-button" onClick={() => sortLivestockBy('animal')} aria-label="Sort by ANIMAL">ANIMAL<span aria-hidden="true">{sortIndicator('animal', livestockSort)}</span></button></th><th><button type="button" className="selling-sort-button" onClick={() => sortLivestockBy('type')} aria-label="Sort by TYPE">TYPE<span aria-hidden="true">{sortIndicator('type', livestockSort)}</span></button></th><th className="text-end"><button type="button" className="selling-sort-button" onClick={() => sortLivestockBy('weight')} aria-label="Sort by WEIGHT">WEIGHT<span aria-hidden="true">{sortIndicator('weight', livestockSort)}</span></button></th><th className="text-end"><button type="button" className="selling-sort-button" onClick={() => sortLivestockBy('suggested')} aria-label="Sort by SUGGESTED SELLING PRICE">SUGGESTED SELLING PRICE<span aria-hidden="true">{sortIndicator('suggested', livestockSort)}</span></button></th><th className="text-end"><button type="button" className="selling-sort-button" onClick={() => sortLivestockBy('actual')} aria-label="Sort by ACTUAL SELLING PRICE">ACTUAL SELLING PRICE (₱)<span aria-hidden="true">{sortIndicator('actual', livestockSort)}</span></button></th><th className="text-end"><button type="button" className="selling-sort-button" onClick={() => sortLivestockBy('difference')} aria-label="Sort by DIFFERENCE">DIFFERENCE<span aria-hidden="true">{sortIndicator('difference', livestockSort)}</span></button></th></tr></thead><tbody>{sortedAnimals.map(animal => {
             const pricing = pricingById.get(animal.id);
             const chosen = selectedIds.includes(animal.id);
             const actual = parseAmountInput(actualPrices[animal.id] ?? '');
