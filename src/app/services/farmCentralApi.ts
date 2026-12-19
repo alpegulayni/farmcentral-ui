@@ -198,6 +198,22 @@ export interface GeneralLivestockExpense {
   expenseDate:string; supplierName?:string|null; receiptNumber?:string|null; notes?:string|null;
   allocatedAmount:number; remainingAmount:number; status:'Pending'|'PartiallyAllocated'|'FullyAllocated';
 }
+export interface GeneralLivestockExpenseAllocation {
+  id: string;
+  generalLivestockExpenseId: string;
+  livestockId: string;
+  livestockName: string;
+  tagNumber: string;
+  livestockType: string;
+  category: string;
+  description: string;
+  expenseDate: string;
+  expenseAmount: number;
+  allocatedAmount: number;
+  allocatedAt: string;
+  allocationMethod: string;
+  notes?: string | null;
+}
 export interface CreateGeneralLivestockExpenseRequest {
   livestockType:GeneralLivestockType; category:string; description:string; amount:number; expenseDate:string;
   supplierName?:string; receiptNumber?:string; notes?:string;
@@ -283,6 +299,10 @@ export const farmCentralApi = createApi({
     }),
     getGeneralLivestockExpenseAllocations: builder.query<any[], string>({
       query: id => `/api/v1/general-livestock-expenses/${id}/allocations`,
+    }),
+    getAllGeneralLivestockExpenseAllocations: builder.query<GeneralLivestockExpenseAllocation[], void>({
+      query: () => '/api/v1/general-livestock-expenses/allocations',
+      providesTags: ['GeneralLivestockExpense'],
     }),
 
     getFarmLivestockPricingSettings: builder.query<{ targetProfitMargin: number | null }, void>({
@@ -396,4 +416,4 @@ export const farmCentralApi = createApi({
   }),
 });
 
-export const { useGetLivestockProfitabilityQuery, useGetGeneralLivestockExpensesQuery, useCreateGeneralLivestockExpenseMutation, useAllocateGeneralLivestockExpenseMutation, useGetGeneralLivestockExpenseAllocationsQuery, useGetFarmLivestockPricingSettingsQuery, useSaveFarmLivestockPricingSettingsMutation, useGetDataManagementTablesQuery, usePreviewDataClearMutation, useGetLivestockPricingQuery, useGetProductionGroupPricingQuery, useGetLivestockSalesQuery, useSellLivestockMutation, useVoidLivestockSaleMutation, useClearDataMutation, useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, useGetFeedingRecordsQuery, useCreateFeedingRecordMutation, useGetHeatRecordsQuery, useCreateHeatRecordMutation, useGetBreedingRecordsQuery, useCreateBreedingRecordMutation, useGetProductionBatchesQuery, useGetBatchMembersQuery, useAddBatchMembersMutation, useRemoveBatchMemberMutation, useCreateProductionBatchMutation, useDeleteProductionBatchMutation, useGetProductionGroupsQuery, useCreateProductionGroupMutation, useDeleteProductionGroupMutation, useGetGroupMembersQuery, useAddGroupMemberMutation, useRemoveGroupMemberMutation, useTransferGroupMemberMutation, useRecordProductionStageMutation, useGetFeedProductsQuery, useCreateFeedProductMutation, useGetFeedSuppliersQuery, useCreateFeedSupplierMutation, useGetFeedStockQuery, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation, useRemoveFeedPurchaseMutation, useGetFeedConsumptionQuery, useRecordFeedConsumptionMutation, useGetGroupExpensesQuery, useAddGroupExpenseMutation, useGetGroupCostSummaryQuery, useGetGroupValuationsQuery, useAddGroupValuationMutation } = farmCentralApi;
+export const { useGetLivestockProfitabilityQuery, useGetGeneralLivestockExpensesQuery, useCreateGeneralLivestockExpenseMutation, useAllocateGeneralLivestockExpenseMutation, useGetGeneralLivestockExpenseAllocationsQuery, useGetAllGeneralLivestockExpenseAllocationsQuery, useGetFarmLivestockPricingSettingsQuery, useSaveFarmLivestockPricingSettingsMutation, useGetDataManagementTablesQuery, usePreviewDataClearMutation, useGetLivestockPricingQuery, useGetProductionGroupPricingQuery, useGetLivestockSalesQuery, useSellLivestockMutation, useVoidLivestockSaleMutation, useClearDataMutation, useGetLivestockQuery, useLazyGetLivestockQuery, useCreateLivestockMutation, useUpdateLivestockMutation, useUploadLivestockPhotoMutation, useGetHealthRecordsQuery, useCreateHealthRecordMutation, useGetPreventiveTreatmentsQuery, useCreatePreventiveTreatmentMutation, useGetFeedingRecordsQuery, useCreateFeedingRecordMutation, useGetHeatRecordsQuery, useCreateHeatRecordMutation, useGetBreedingRecordsQuery, useCreateBreedingRecordMutation, useGetProductionBatchesQuery, useGetBatchMembersQuery, useAddBatchMembersMutation, useRemoveBatchMemberMutation, useCreateProductionBatchMutation, useDeleteProductionBatchMutation, useGetProductionGroupsQuery, useCreateProductionGroupMutation, useDeleteProductionGroupMutation, useGetGroupMembersQuery, useAddGroupMemberMutation, useRemoveGroupMemberMutation, useTransferGroupMemberMutation, useRecordProductionStageMutation, useGetFeedProductsQuery, useCreateFeedProductMutation, useGetFeedSuppliersQuery, useCreateFeedSupplierMutation, useGetFeedStockQuery, useGetFeedPurchasesQuery, useCreateFeedPurchaseMutation, useRemoveFeedPurchaseMutation, useGetFeedConsumptionQuery, useRecordFeedConsumptionMutation, useGetGroupExpensesQuery, useAddGroupExpenseMutation, useGetGroupCostSummaryQuery, useGetGroupValuationsQuery, useAddGroupValuationMutation } = farmCentralApi;
