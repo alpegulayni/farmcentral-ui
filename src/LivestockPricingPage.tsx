@@ -1,0 +1,117 @@
+import { useMemo, useState } from 'react';
+import {
+  useGetLivestockPricingQuery,
+  useGetProductionGroupsQuery,
+  useGetProductionGroupPricingQuery,
+  type AnimalPricingResult,
+  type ProductionGroup,
+} from './app/services/farmCentralApi';
+
+const money = (value?: number | null) => value == null
+  ? '—'
+  : new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value);
+const number = (value?: number | null, digits = 2) => value == null ? '—' : value.toLocaleString('en-PH', { maximumFractionDigits: digits });
+const date = (value?: string | null) => value ? new Date(value).toLocaleDateString('en-PH') : '—';
+
+export default function LivestockPricingPage() {
+  const [marginInput, setMarginInput] = useState('');
+  const [selectedGroup, setSelectedGroup] = useState('');
+  const [expandedAnimal, setExpandedAnimal] = useState<string | null>(null);
+  const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
+  const marginValid = margin === undefined || (Number.isFinite(margin) && margin >= 0 && margin < 100);
+  const { data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery(marginValid ? margin : undefined);
+  const { data: groupData } = useGetProductionGroupsQuery();
+  const groups = useMemo(() => (groupData ?? []).map(item => 'group' in item ? item.group : item) as ProductionGroup[], [groupData]);
+  const groupQuery = useGetProductionGroupPricingQuery(
+    { groupId: selectedGroup, targetProfitMargin: margin },
+    { skip: !selectedGroup || !marginValid },
+  );
+  const rows = data?.items ?? [];
+
+  return <div className="pricing-page">
+    <div className="page-heading">
+      <div><div className="eyebrow">LIVESTOCK MANAGEMENT</div><h1>Smart livestock pricing</h1>
+        <p>Understand your actual raising cost, break-even price, and target selling price using recorded purchases and consumption.</p></div>
+      <button className="btn btn-outline-success" onClick={() => refetch()} disabled={isFetching}><i className={`bi bi-arrow-clockwise me-2 ${isFetching ? 'spin' : ''}`} />Refresh calculations</button>
+    </div>
+
+    <section className="content-card pricing-controls">
+      <div className="pricing-margin-control">
+        <label htmlFor="target-margin">Target profit margin (%)</label>
+        <input id="target-margin" className="form-control" type="number" min="0" max="99.99" step="0.01"
+          placeholder="Enter your margin" value={marginInput} onChange={e => setMarginInput(e.target.value)} />
+        <small>Leave blank to show break-even prices only. Margin is calculated as a percentage of selling revenue.</small>
+      </div>
+      {!marginValid && <div className="alert alert-danger mb-0">Enter a margin from 0% up to, but not including, 100%.</div>}
+      <div className="pricing-method-note"><i className="bi bi-info-circle" /><span>Feed cost is based on consumed quantities and the landed cost of their purchase lots. Unconsumed stock is not charged to the animal.</span></div>
+    </section>
+
+    <div className="row g-3 pricing-kpis">
+      <Kpi label="Animals evaluated" value={data?.totalAnimals.toLocaleString() ?? (isLoading ? '—' : '0')} icon="bi-clipboard2-pulse" />
+      <Kpi label="Total raising cost" value={money(data?.totalRaisingCost)} icon="bi-wallet2" />
+      <Kpi label="Estimated market value" value={money(data?.totalEstimatedMarketValue)} icon="bi-graph-up-arrow" />
+      <Kpi label="Expected profit" value={margin === undefined ? 'Set a margin' : money(data?.totalExpectedProfit)} icon="bi-cash-coin" />
+    </div>
+
+    <section className="content-card pricing-table-card">
+      <div className="card-heading"><div><h2>Individual livestock</h2><p>Actual cost breakdown by animal</p></div><span className="pricing-count">{rows.length} animals</span></div>
+      {error && <div className="alert alert-warning m-3">Could not load pricing data. Confirm the backend PR is deployed and try again.</div>}
+      {isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
+        rows.length === 0 ? <div className="empty-state"><div className="empty-icon"><i className="bi bi-calculator" /></div><strong>No active livestock to evaluate</strong><span>Register livestock and record their purchase, consumption, and expense details.</span></div> :
+        <div className="table-responsive"><table className="table pricing-table align-middle mb-0">
+          <thead><tr><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">FEED COST</th><th className="text-end">TOTAL COST</th><th className="text-end">BREAK-EVEN / KG</th><th className="text-end">SUGGESTED / KG</th><th>DETAILS</th></tr></thead>
+          <tbody>{rows.map(animal => <AnimalRows key={animal.livestockId} animal={animal} expanded={expandedAnimal === animal.livestockId} onToggle={() => setExpandedAnimal(expandedAnimal === animal.livestockId ? null : animal.livestockId)} />)}</tbody>
+        </table></div>}
+    </section>
+
+    <section className="content-card pricing-group-card">
+      <div className="card-heading"><div><h2>Production group pricing</h2><p>Combined costs and selling targets for a group</p></div></div>
+      <div className="pricing-group-select"><label htmlFor="pricing-group">Production group</label><select id="pricing-group" className="form-select" value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}><option value="">Select a production group</option>{groups.map(group => <option key={group.id} value={group.id}>{group.groupNumber} · {group.name}</option>)}</select></div>
+      {selectedGroup && (groupQuery.isLoading || groupQuery.isFetching) ? <div className="empty-state">Calculating group costs...</div> :
+        groupQuery.data ? <div className="pricing-group-summary">
+          <div className="row g-3">
+            <GroupMetric label="Members" value={String(groupQuery.data.memberCount)} />
+            <GroupMetric label="Total weight" value={`${number(groupQuery.data.totalWeightKg)} kg`} />
+            <GroupMetric label="Total raising cost" value={money(groupQuery.data.totalRaisingCost)} />
+            <GroupMetric label="Feed cost" value={money(groupQuery.data.feedCost)} />
+            <GroupMetric label="Break-even / kg" value={money(groupQuery.data.breakEvenPricePerKg)} />
+            <GroupMetric label="Suggested / kg" value={money(groupQuery.data.suggestedPricePerKg)} />
+            <GroupMetric label="Expected profit" value={money(groupQuery.data.expectedProfit)} />
+          </div>
+          <div className="pricing-group-members"><strong>Members included in calculation</strong>{groupQuery.data.animals.map(animal => <div key={animal.livestockId}><span>{animal.tagNumber} · {animal.name}</span><span>{money(animal.totalRaisingCost)}</span></div>)}</div>
+        </div> : selectedGroup ? <div className="empty-state">{groupQuery.error ? 'Unable to calculate this group. Check that the group has active livestock members.' : 'Select a group to see its pricing.'}</div> : <div className="pricing-group-empty">Choose a group to see its combined cost, break-even, and suggested selling price.</div>}
+    </section>
+  </div>;
+}
+
+function AnimalRows({ animal, expanded, onToggle }: { animal: AnimalPricingResult; expanded: boolean; onToggle: () => void }) {
+  return <>
+    <tr>
+      <td><div className="pricing-animal-name"><strong>{animal.name}</strong><small>{animal.tagNumber}{animal.breed ? ` · ${animal.breed}` : ''}</small></div></td>
+      <td>{animal.type}</td>
+      <td className="text-end">{number(animal.currentWeightKg)} kg</td>
+      <td className="text-end">{money(animal.feedCost)}</td>
+      <td className="text-end fw-semibold">{money(animal.totalRaisingCost)}</td>
+      <td className="text-end">{money(animal.breakEvenPricePerKg)}</td>
+      <td className="text-end pricing-suggested">{money(animal.suggestedPricePerKg)}</td>
+      <td><button className="btn btn-sm btn-outline-secondary pricing-detail-button" onClick={onToggle} aria-expanded={expanded}><i className={`bi bi-chevron-${expanded ? 'up' : 'down'} me-1`} />{expanded ? 'Hide' : 'View'}</button></td>
+    </tr>
+    {expanded && <tr className="pricing-breakdown-row"><td colSpan={8}>
+      <div className="pricing-breakdown">
+        <div className="pricing-breakdown-heading"><div><strong>Cost breakdown · {animal.name}</strong><small>Each line is linked to its source record in FarmCentral.</small></div><span className={animal.dataComplete ? 'pricing-data-complete' : 'pricing-data-incomplete'}>{animal.dataComplete ? 'Data available' : 'Incomplete data'}</span></div>
+        <div className="table-responsive"><table className="table table-sm mb-0"><thead><tr><th>COST TYPE</th><th>SOURCE</th><th>DATE</th><th className="text-end">QTY (KG)</th><th className="text-end">UNIT COST</th><th className="text-end">AMOUNT</th><th>RECORD ID</th></tr></thead><tbody>
+          {animal.costBreakdown.map(line => <tr key={line.sourceId}><td>{line.category}</td><td>{line.sourceType}</td><td>{date(line.date)}</td><td className="text-end">{number(line.quantityKg, 3)}</td><td className="text-end">{money(line.unitCostPerKg)}</td><td className="text-end fw-semibold">{money(line.amount)}</td><td><code>{line.sourceId.slice(0, 8)}</code></td></tr>)}
+          {!animal.costBreakdown.length && <tr><td colSpan={7} className="text-center text-secondary py-3">No cost records found for this animal.</td></tr>}
+        </tbody></table></div>
+        <div className="pricing-breakdown-total"><span>Other expenses: {money(animal.otherExpenses)}</span><strong>Total raising cost: {money(animal.totalRaisingCost)}</strong></div>
+      </div>
+    </td></tr>}
+  </>;
+}
+
+function Kpi({ label, value, icon }: { label: string; value: string; icon: string }) {
+  return <div className="col-12 col-sm-6 col-xl-3"><div className="stat-card pricing-stat-card"><div className="d-flex justify-content-between align-items-start"><span className="stat-label">{label}</span><span className="stat-icon green"><i className={`bi ${icon}`} /></span></div><div className="stat-value">{value}</div><div className="stat-foot">Based on recorded farm data</div></div></div>;
+}
+function GroupMetric({ label, value }: { label: string; value: string }) {
+  return <div className="col-6 col-md-4 col-xl"><div className="pricing-group-metric"><small>{label}</small><strong>{value}</strong></div></div>;
+}

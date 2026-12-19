@@ -486,3 +486,53 @@
   font-size:10px;
   line-height:1.45;
 }
+
+
+/* Smart livestock pricing */
+.pricing-page{display:flex;flex-direction:column;gap:18px}
+.pricing-controls{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap;padding:18px 20px}
+.pricing-margin-control{display:flex;flex-direction:column;gap:7px;width:min(100%,320px)}
+.pricing-margin-control label,.pricing-group-select label{font-size:12px;font-weight:700;color:#e8eef6}
+.pricing-margin-control small{font-size:10px;line-height:1.5;color:#93a4b9}
+.pricing-method-note{display:flex;align-items:flex-start;gap:9px;max-width:580px;color:#a8bdd2;font-size:11px;line-height:1.55}
+.pricing-method-note i{color:#79b9ec;font-size:15px}
+.pricing-kpis{margin:0}
+.pricing-stat-card{height:100%;min-height:112px}
+.pricing-table-card,.pricing-group-card{overflow:hidden}
+.pricing-table-card>.card-heading,.pricing-group-card>.card-heading{padding:18px 20px;margin:0;border-bottom:1px solid var(--border)}
+.pricing-count{padding:5px 9px;border:1px solid #315b4c;border-radius:20px;background:#17372f;color:#9ce5c2;font-size:10px;font-weight:700}
+.pricing-table{min-width:1020px}
+.pricing-table thead th{padding:13px 12px;color:#9eafc4;font-size:10px;letter-spacing:.04em;white-space:nowrap;border-bottom:1px solid #35465c}
+.pricing-table tbody td{padding:13px 12px;color:#dce5ef;font-size:11px;border-bottom:1px solid rgba(125,146,172,.15)}
+.pricing-animal-name{display:flex;flex-direction:column;gap:4px}
+.pricing-animal-name strong{font-size:12px;color:#f0f5fb}
+.pricing-animal-name small{font-size:10px;color:#91a3b8}
+.pricing-suggested{color:#8ee0b7!important;font-weight:800}
+.pricing-detail-button{font-size:10px;white-space:nowrap}
+.pricing-breakdown-row>td{padding:0!important;background:#142337!important}
+.pricing-breakdown{padding:17px 18px;border-top:1px solid #36516d}
+.pricing-breakdown-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+.pricing-breakdown-heading>div{display:flex;flex-direction:column;gap:4px}
+.pricing-breakdown-heading strong{font-size:12px;color:#f0f5fb}
+.pricing-breakdown-heading small{font-size:10px;color:#91a4ba}
+.pricing-data-complete,.pricing-data-incomplete{padding:5px 9px;border-radius:20px;font-size:9px;font-weight:800;white-space:nowrap}
+.pricing-data-complete{background:#173e32;color:#85e0b3}
+.pricing-data-incomplete{background:#493a22;color:#f0c77d}
+.pricing-breakdown .table{min-width:780px;color:#d9e3ee}
+.pricing-breakdown .table th{font-size:9px;color:#93a7bd;white-space:nowrap}
+.pricing-breakdown .table td{font-size:10px;color:#d3deea;vertical-align:middle}
+.pricing-breakdown code{color:#9bcaf2;font-size:9px}
+.pricing-breakdown-total{display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid #34475e;color:#9fb1c5;font-size:11px}
+.pricing-breakdown-total strong{color:#9ce5bd}
+.pricing-group-select{display:flex;align-items:center;gap:14px;padding:18px 20px 0;max-width:620px}
+.pricing-group-select label{min-width:125px}
+.pricing-group-summary{padding:18px 20px}
+.pricing-group-metric{height:100%;display:flex;flex-direction:column;gap:6px;padding:13px;border:1px solid #34485f;border-radius:9px;background:#17273b}
+.pricing-group-metric small{color:#93a6bc;font-size:10px}
+.pricing-group-metric strong{color:#eff5fb;font-size:15px;overflow-wrap:anywhere}
+.pricing-group-members{display:flex;flex-direction:column;gap:0;margin-top:18px;border:1px solid #34485f;border-radius:9px;overflow:hidden}
+.pricing-group-members>strong{padding:12px 14px;background:#1c3047;color:#eaf1f8;font-size:11px}
+.pricing-group-members>div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid rgba(125,146,172,.15);color:#cbd7e4;font-size:11px}
+.pricing-group-members>div span:last-child{font-weight:700;color:#9ce5bd}
+.pricing-group-empty{padding:22px 20px;color:#91a3b8;font-size:11px}
+@media(max-width:767.98px){.pricing-controls{align-items:stretch;flex-direction:column}.pricing-margin-control{width:100%}.pricing-group-select{align-items:stretch;flex-direction:column;padding-top:15px}.pricing-group-select label{min-width:0}.pricing-breakdown-heading{align-items:flex-start;flex-direction:column}.pricing-breakdown-total{align-items:flex-start;flex-direction:column}}
