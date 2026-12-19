@@ -146,7 +146,7 @@ export interface PricingCostLine {
 }
 export interface AnimalPricingResult {
   livestockId: string; tagNumber: string; name: string; type: string; breed?: string | null;
-  currentWeightKg?: number | null; productionDays?: number | null; totalRaisingCost: number;
+  currentWeightKg?: number | null; productionDays?: number | null; totalRaisingCost: number; acquisitionCost: number;
   feedCost: number; otherExpenses: number; breakEvenPricePerKg?: number | null;
   targetProfitMargin?: number | null; suggestedPricePerKg?: number | null;
   suggestedSellingAmount?: number | null; marketPricePerKg?: number | null;
@@ -159,7 +159,7 @@ export interface PricingAnimalsResponse {
 }
 export interface ProductionGroupPricing {
   id: string; groupNumber: string; name: string; livestockType: string; memberCount: number;
-  totalWeightKg: number; totalRaisingCost: number; feedCost: number; otherExpenses: number;
+  totalWeightKg: number; totalRaisingCost: number; acquisitionCost: number; feedCost: number; otherExpenses: number;
   breakEvenPricePerKg?: number | null; targetProfitMargin?: number | null;
   suggestedPricePerKg?: number | null; suggestedSellingAmount?: number | null;
   expectedProfit?: number | null; animals: AnimalPricingResult[];
