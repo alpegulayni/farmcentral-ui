@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useGetFarmLivestockPricingSettingsQuery, useGetLivestockPricingQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useSellLivestockMutation } from './app/services/farmCentralApi';
+import { useGetFarmLivestockPricingSettingsQuery, useGetLivestockPricingQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useSellLivestockMutation, useVoidLivestockSaleMutation } from './app/services/farmCentralApi';
 import { formatAmountInput, parseAmountInput } from './utils/amountFormatting';
 
 const money = (value?: number | null) => value == null ? '—' : new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value);
@@ -12,6 +12,8 @@ export default function LivestockSellingPage() {
   const { data: pricingData, isLoading: loadingPricing, isError: pricingError, refetch: refetchPricing } = useGetLivestockPricingQuery(pricingMargin);
   const { data: sales = [], isLoading: loadingSales } = useGetLivestockSalesQuery();
   const [sellLivestock, { isLoading: saving, error }] = useSellLivestockMutation();
+  const [voidLivestockSale, { isLoading: voidingSale }] = useVoidLivestockSaleMutation();
+  const [saleActionError, setSaleActionError] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [actualPrices, setActualPrices] = useState<Record<string, string>>({});
   const [saleDate, setSaleDate] = useState(today());
@@ -44,6 +46,14 @@ export default function LivestockSellingPage() {
       return next;
     });
   };
+  const markNotSold = async (sale: (typeof sales)[number]) => {
+    const animalName = animalById.get(sale.livestockId)?.name ?? 'this animal';
+    if (!window.confirm('Mark the sale of ' + animalName + ' as Not Sold? The sale record will be retained for audit, and the animal will return to Active livestock.')) return;
+    setSaleActionError('');
+    try { await voidLivestockSale(sale.id).unwrap(); await refetch(); }
+    catch { setSaleActionError('Could not reverse this sale. The animal status may have changed; refresh and try again.'); }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
@@ -93,7 +103,7 @@ export default function LivestockSellingPage() {
     </form>
     <section className="content-card selling-card">
       <div className="card-heading"><div><h2>Recent sales</h2><p>Previously recorded livestock sales.</p></div></div>
-      {loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>DATE</th><th>ANIMAL</th><th className="text-end">ACTUAL PRICE</th><th>BUYER</th><th>REFERENCE</th></tr></thead><tbody>{sales.map((sale, i) => <tr key={sale.id ?? i}><td>{new Date(sale.transactionDate).toLocaleDateString('en-PH')}</td><td><strong>{animalById.get(sale.livestockId)?.name ?? sale.livestockId.slice(0, 8)}</strong><small className="d-block text-secondary">{animalById.get(sale.livestockId)?.tagNumber ?? sale.livestockId}</small></td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td></tr>)}</tbody></table></div>}
+      {saleActionError && <div className="alert alert-danger">{saleActionError}</div>}{loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>DATE</th><th>ANIMAL</th><th className="text-end">ACTUAL PRICE</th><th>BUYER</th><th>REFERENCE</th><th>STATUS</th><th className="text-end">ACTION</th></tr></thead><tbody>{sales.map((sale, i) => <tr key={sale.id ?? i}><td>{new Date(sale.transactionDate).toLocaleDateString('en-PH')}</td><td><strong>{animalById.get(sale.livestockId)?.name ?? sale.livestockId.slice(0, 8)}</strong><small className="d-block text-secondary">{animalById.get(sale.livestockId)?.tagNumber ?? sale.livestockId}</small></td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td><td>{sale.isVoided ? <span className="badge bg-secondary">Not Sold</span> : <span className="badge bg-success">Sold</span>}</td><td className="text-end">{!sale.isVoided && <button type="button" className="btn btn-sm btn-outline-warning" disabled={voidingSale} onClick={() => void markNotSold(sale)} title="Reverse mistaken sale">Mark Not Sold</button>}</td></tr>)}</tbody></table></div>}
     </section>
   </div>;
 }
