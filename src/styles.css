@@ -709,3 +709,58 @@
 .selling-page .selling-sort-button span{color:#8da3bb;font-size:13px;line-height:1;opacity:.8}
 .selling-page .selling-sort-button:hover,.selling-page .selling-sort-button:focus-visible{color:#8fe0b7;outline:none}
 .selling-page .selling-sort-button:focus-visible{box-shadow:0 2px 0 #37b77d}
+
+
+/* Livestock profitability: reuse the application's dark table and control styling. */
+.profitability-filter-control,
+.profitability-filter-control:focus {
+  background-color: #152235;
+  color: #cbd5e1;
+  border-color: #34445a;
+  color-scheme: dark;
+  font-size: 11px;
+}
+.profitability-filter-control::placeholder { color: #74849a; }
+.profitability-filter-control:focus {
+  border-color: #269c69;
+  box-shadow: 0 0 0 .2rem #2696925;
+}
+.profitability-clear-button {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid #34445a;
+  border-radius: 7px;
+  background: #152235;
+  color: #cbd5e1;
+  font-size: 11px;
+}
+.profitability-clear-button:hover,
+.profitability-clear-button:focus {
+  background: #223147;
+  border-color: #52647d;
+  color: #edf2f8;
+}
+.profitability-table-wrap { overflow-x: auto; }
+.profitability-page .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #dce4ee;
+  --bs-table-border-color: #2b394c;
+  --bs-table-striped-bg: #1d2b3e;
+  --bs-table-striped-color: #dce4ee;
+  --bs-table-hover-bg: #223147;
+  --bs-table-hover-color: #edf2f8;
+  margin-bottom: 0;
+}
+.profitability-page .table thead th {
+  background: #172538;
+  color: #8292a7;
+  border-color: #2b394c;
+}
+.profitability-page .table tbody td {
+  background: transparent;
+  color: #c2ccda;
+  border-color: #2b394c;
+}
+.profitability-page .table tbody tr:hover td { background: #223147; }
+.profitability-page .table .text-success { color: #65d7a2 !important; }
+.profitability-page .table .text-danger { color: #ed9aa8 !important; }
