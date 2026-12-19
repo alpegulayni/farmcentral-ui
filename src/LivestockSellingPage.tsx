@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useGetLivestockPricingQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useSellLivestockMutation } from './app/services/farmCentralApi';
+import { useGetFarmLivestockPricingSettingsQuery, useGetLivestockPricingQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useSellLivestockMutation } from './app/services/farmCentralApi';
 import { formatAmountInput, parseAmountInput } from './utils/amountFormatting';
 
 const money = (value?: number | null) => value == null ? '—' : new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value);
@@ -7,7 +7,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export default function LivestockSellingPage() {
   const { data: livestockData, isLoading: loadingLivestock, refetch } = useGetLivestockQuery({ page: 1, pageSize: 500 });
-  const { data: pricingData, isLoading: loadingPricing, isError: pricingError } = useGetLivestockPricingQuery(undefined);
+  const { data: pricingSettings, isLoading: loadingSettings } = useGetFarmLivestockPricingSettingsQuery();
+  const pricingMargin = pricingSettings?.targetProfitMargin ?? undefined;
+  const { data: pricingData, isLoading: loadingPricing, isError: pricingError, refetch: refetchPricing } = useGetLivestockPricingQuery(pricingMargin);
   const { data: sales = [], isLoading: loadingSales } = useGetLivestockSalesQuery();
   const [sellLivestock, { isLoading: saving, error }] = useSellLivestockMutation();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -17,6 +19,7 @@ export default function LivestockSellingPage() {
   const [referenceNumber, setReferenceNumber] = useState('');
   const [notes, setNotes] = useState('');
   const [success, setSuccess] = useState('');
+  const hasSuggestedPricing = pricingMargin != null;
   const pricingById = useMemo(() => new Map((pricingData?.items ?? []).map(x => [x.livestockId, x])), [pricingData]);
   const allAnimals = livestockData?.items ?? [];
   const animals = allAnimals.filter(x => x.status === 'Active');
@@ -57,10 +60,11 @@ export default function LivestockSellingPage() {
   };
 
   return <div className="selling-page">
-    <div className="page-heading"><div><div className="eyebrow">FARM FINANCES</div><h1>Livestock selling</h1><p>Record individual or bulk sales using Smart Pricing as your reference, then update each animal’s status to Sold.</p></div><button className="btn btn-outline-success" onClick={() => { void refetch(); }}><i className="bi bi-arrow-clockwise me-2" />Refresh livestock</button></div>
+    <div className="page-heading"><div><div className="eyebrow">FARM FINANCES</div><h1>Livestock selling</h1><p>Record individual or bulk sales using Smart Pricing as your reference, then update each animal’s status to Sold.</p></div><button className="btn btn-outline-success" onClick={() => { void refetch(); void refetchPricing(); }}><i className="bi bi-arrow-clockwise me-2" />Refresh livestock</button></div>
     {success && <div className="alert alert-success">{success}</div>}
     {error && <div className="alert alert-danger">Could not record the sale. Check the backend livestock-selling API and make sure all selected animals are still active.</div>}
-    {pricingError && <div className="alert alert-warning">Suggested prices could not be loaded. You can still enter actual prices manually.</div>}
+    {pricingError && <div className="alert alert-warning">Suggested prices could not be loaded. Check the Smart Pricing service and try refreshing.</div>}
+    {!loadingSettings && !hasSuggestedPricing && !pricingError && <div className="alert alert-info selling-pricing-notice"><i className="bi bi-info-circle me-2" />No target profit margin is configured. Set one in <a href="/livestock-pricing">Smart Livestock Pricing</a> to calculate suggested selling prices. Actual selling prices can still be entered manually.</div>}
     <div className="row g-3 mb-3">
       <div className="col-12 col-md-4"><div className="selling-summary"><small>Selected animals</small><strong>{selected.length}</strong></div></div>
       <div className="col-12 col-md-4"><div className="selling-summary"><small>Suggested total</small><strong>{money(totalSuggested)}</strong></div></div>
@@ -69,15 +73,15 @@ export default function LivestockSellingPage() {
     <form onSubmit={submit}>
       <section className="content-card selling-card mb-3">
         <div className="card-heading"><div><h2>Select livestock to sell</h2><p>Choose one animal or select several for a bulk sale.</p></div><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => selectAll(selectedIds.length !== animals.length)} disabled={!animals.length}>{selectedIds.length === animals.length ? 'Clear selection' : 'Select all'}</button></div>
-        {loadingLivestock || loadingPricing ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading livestock and suggested prices...</div> :
+        {loadingLivestock || loadingPricing || loadingSettings ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading livestock and suggested prices...</div> :
           animals.length === 0 ? <div className="empty-state"><strong>No active livestock available</strong><span>Only active animals can be sold.</span></div> :
-          <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>SELECT</th><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">SUGGESTED PRICE</th><th className="text-end">ACTUAL SELLING PRICE (₱)</th><th className="text-end">DIFFERENCE</th></tr></thead><tbody>{animals.map(animal => {
+          <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>SELECT</th><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">SUGGESTED SELLING PRICE</th><th className="text-end">ACTUAL SELLING PRICE (₱)</th><th className="text-end">DIFFERENCE</th></tr></thead><tbody>{animals.map(animal => {
             const pricing = pricingById.get(animal.id);
             const chosen = selectedIds.includes(animal.id);
             const actual = parseAmountInput(actualPrices[animal.id] ?? '');
-            const suggested = pricing?.suggestedSellingAmount ?? null;
+            const suggested = hasSuggestedPricing ? pricing?.suggestedSellingAmount ?? null : null;
             const diff = actual > 0 && suggested != null ? actual - suggested : null;
-            return <tr key={animal.id} className={chosen ? 'selected' : ''}><td><input className="form-check-input" type="checkbox" checked={chosen} onChange={e => toggle(animal.id, e.target.checked)} aria-label={`Select ${animal.name}`} /></td><td><strong>{animal.name}</strong><small className="d-block text-secondary">{animal.tagNumber}</small></td><td>{animal.type}</td><td className="text-end">{animal.currentWeight != null ? `${animal.currentWeight.toLocaleString()} kg` : '—'}</td><td className="text-end selling-suggested">{money(suggested)}</td><td className="text-end"><input className="form-control form-control-sm selling-price-input ms-auto" inputMode="decimal" placeholder="Enter actual price" value={actualPrices[animal.id] ?? ''} disabled={!chosen} onChange={e => setActualPrices(old => ({ ...old, [animal.id]: formatAmountInput(e.target.value) }))} /></td><td className={`text-end fw-semibold ${diff == null ? '' : diff >= 0 ? 'text-success' : 'text-danger'}`}>{diff == null ? '—' : money(diff)}</td></tr>;
+            return <tr key={animal.id} className={chosen ? 'selected' : ''}><td><input className="form-check-input" type="checkbox" checked={chosen} onChange={e => toggle(animal.id, e.target.checked)} aria-label={`Select ${animal.name}`} /></td><td><strong>{animal.name}</strong><small className="d-block text-secondary">{animal.tagNumber}</small></td><td>{animal.type}</td><td className="text-end">{animal.currentWeight != null ? `${animal.currentWeight.toLocaleString()} kg` : '—'}</td><td className="text-end selling-suggested">{suggested == null ? <span className="selling-price-unavailable">Set margin in Smart Pricing</span> : <><strong>{money(suggested)}</strong><small className="d-block selling-price-hint">Recommended price</small></>}</td><td className="text-end"><div className="selling-input-wrap"><span>₱</span><input className="form-control form-control-sm selling-price-input ms-auto" inputMode="decimal" placeholder="Enter actual price" value={actualPrices[animal.id] ?? ''} disabled={!chosen} onChange={e => setActualPrices(old => ({ ...old, [animal.id]: formatAmountInput(e.target.value) }))} /></div></td><td className={`text-end fw-semibold ${diff == null ? '' : diff >= 0 ? 'text-success' : 'text-danger'}`}>{diff == null ? '—' : money(diff)}</td></tr>;
           })}</tbody></table></div>}
         <div className="selling-legend"><span><i className="bi bi-info-circle" /> Suggested prices are read from Smart Livestock Pricing. Actual prices remain editable per animal.</span></div>
       </section>
