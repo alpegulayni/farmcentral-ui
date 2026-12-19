@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   useGetLivestockPricingQuery,
+  useGetFarmLivestockPricingSettingsQuery,
+  useSaveFarmLivestockPricingSettingsMutation,
   useGetProductionGroupsQuery,
   useGetProductionGroupPricingQuery,
   type AnimalPricingResult,
@@ -39,8 +41,12 @@ export default function LivestockPricingPage() {
       <div className="pricing-margin-control">
         <label htmlFor="target-margin">Target profit margin (%)</label>
         <input id="target-margin" className="form-control" type="number" min="0" max="99.99" step="0.01"
-          placeholder="Enter your margin" value={marginInput} onChange={e => setMarginInput(e.target.value)} />
-        <small>Leave blank to show break-even prices only. Margin is calculated as a percentage of selling revenue.</small>
+          placeholder="Enter your margin" value={marginInput} disabled={!settingsLoaded || settingsLoading} onChange={e => setMarginInput(e.target.value)} onBlur={() => {
+            const value = marginInput.trim() === '' ? null : Number(marginInput);
+            if (value === null || (Number.isFinite(value) && value >= 0 && value < 100))
+              void saveFarmPricingSettings({ targetProfitMargin: value });
+          }} />
+        <small>{!settingsLoaded || settingsLoading ? 'Loading farm-wide saved margin…' : isSavingMargin ? 'Saving farm-wide margin…' : 'Saved for the entire farm. Margin is calculated as a percentage of selling revenue. Leave blank for break-even prices only.'}</small>
       </div>
       {!marginValid && <div className="alert alert-danger mb-0">Enter a margin from 0% up to, but not including, 100%.</div>}
       <div className="pricing-method-note"><i className="bi bi-info-circle" /><span>Feed cost is based on consumed quantities and the landed cost of their purchase lots. Unconsumed stock is not charged to the animal.</span></div>
