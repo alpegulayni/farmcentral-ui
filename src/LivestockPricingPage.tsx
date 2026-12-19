@@ -20,11 +20,11 @@ export default function LivestockPricingPage() {
   const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
   const marginValid = margin === undefined || (Number.isFinite(margin) && margin >= 0 && margin < 100);
   const { data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery(marginValid ? margin : undefined);
-  const { data: groupData } = useGetProductionGroupsQuery();
+  const { data: groupData, refetch: refetchGroups } = useGetProductionGroupsQuery(undefined, { refetchOnMountOrArgChange: true });
   const groups = useMemo(() => (groupData ?? []).map(item => 'group' in item ? item.group : item) as ProductionGroup[], [groupData]);
   const groupQuery = useGetProductionGroupPricingQuery(
     { groupId: selectedGroup, targetProfitMargin: margin },
-    { skip: !selectedGroup || !marginValid },
+    { skip: !selectedGroup || !marginValid, refetchOnMountOrArgChange: true },
   );
   const rows = data?.items ?? [];
 
@@ -67,7 +67,7 @@ export default function LivestockPricingPage() {
 
     <section className="content-card pricing-group-card">
       <div className="card-heading"><div><h2>Production group pricing</h2><p>Combined costs and selling targets for a group</p></div></div>
-      <div className="pricing-group-select"><label htmlFor="pricing-group">Production group</label><select id="pricing-group" className="form-select" value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}><option value="">Select a production group</option>{groups.map(group => <option key={group.id} value={group.id}>{group.groupNumber} · {group.name}</option>)}</select></div>
+      <div className="pricing-group-select"><label htmlFor="pricing-group">Production group</label><div className="d-flex gap-2 align-items-end"><select id="pricing-group" className="form-select" value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}><option value="">Select a production group</option>{groups.map(group => <option key={group.id} value={group.id}>{group.groupNumber} · {group.name}</option>)}</select><button type="button" className="btn btn-outline-secondary text-nowrap" disabled={!selectedGroup || groupQuery.isFetching} onClick={() => { void refetchGroups(); void groupQuery.refetch(); }}><i className={`bi bi-arrow-clockwise me-1 ${groupQuery.isFetching ? 'spin' : ''}`} />Refresh group</button></div></div>
       {selectedGroup && (groupQuery.isLoading || groupQuery.isFetching) ? <div className="empty-state">Calculating group costs...</div> :
         groupQuery.data ? <div className="pricing-group-summary">
           <div className="row g-3">
@@ -81,7 +81,7 @@ export default function LivestockPricingPage() {
             <GroupMetric label="Suggested selling amount" value={money(groupQuery.data.suggestedSellingAmount)} />
             <GroupMetric label="Expected profit" value={money(groupQuery.data.expectedProfit)} />
           </div>
-          <div className="pricing-group-members"><strong>Members included in calculation</strong>{groupQuery.data.animals.map(animal => <div key={animal.livestockId}><span>{animal.tagNumber} · {animal.name}</span><span>{money(animal.totalRaisingCost)}</span></div>)}</div>
+          <div className="pricing-group-members"><div className="d-flex justify-content-between align-items-center"><strong>Members included in calculation ({groupQuery.data.animals.length})</strong><small className="text-secondary">Live group membership</small></div>{groupQuery.data.animals.length ? groupQuery.data.animals.map(animal => <div key={animal.livestockId}><span>{animal.tagNumber} · {animal.name}</span><span>{money(animal.totalRaisingCost)}</span></div>) : <div className="text-secondary py-2">No active members are currently assigned to this group.</div>}</div>
         </div> : selectedGroup ? <div className="empty-state">{groupQuery.error ? 'Unable to calculate this group. Check that the group has active livestock members.' : 'Select a group to see its pricing.'}</div> : <div className="pricing-group-empty">Choose a group to see its combined cost, break-even, and suggested selling price.</div>}
     </section>
   </div>;
