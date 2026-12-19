@@ -702,3 +702,10 @@
 .selling-history-filters .form-select:focus{border-color:#37b77d;box-shadow:0 0 0 3px rgba(55,183,125,.13)}
 .selling-page .selling-table{min-width:1080px}
 @media(max-width:575.98px){.selling-history-filters{width:100%;align-items:stretch;flex-direction:column}.selling-history-filters>div{width:100%}}
+
+
+/* Sortable column headers in livestock sales history */
+.selling-page .selling-sort-button{display:inline-flex;align-items:center;gap:7px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:inherit;font-weight:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;white-space:nowrap}
+.selling-page .selling-sort-button span{color:#8da3bb;font-size:13px;line-height:1;opacity:.8}
+.selling-page .selling-sort-button:hover,.selling-page .selling-sort-button:focus-visible{color:#8fe0b7;outline:none}
+.selling-page .selling-sort-button:focus-visible{box-shadow:0 2px 0 #37b77d}
