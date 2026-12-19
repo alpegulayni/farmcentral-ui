@@ -48,7 +48,7 @@ export default function LivestockSellingPage() {
         items: selected.map(x => ({ livestockId: x.id, actualSellingPrice: parseAmountInput(actualPrices[x.id]) })),
         saleDate, buyerName: buyerName.trim() || undefined, referenceNumber: referenceNumber.trim() || undefined, notes: notes.trim() || undefined,
       }).unwrap();
-      setSuccess(`Successfully recorded ${result.count} sale(s) totaling ${money(result.totalAmount)}. The animals are now marked as Sold.`);
+      setSuccess(`Successfully recorded ${result.soldCount} sale(s) totaling ${money(result.totalActualSellingAmount)}. The animals are now marked as Sold.`);
       setSelectedIds([]); setActualPrices({}); setBuyerName(''); setReferenceNumber(''); setNotes('');
       await refetch();
     } catch { /* API error is displayed below. */ }
@@ -87,7 +87,7 @@ export default function LivestockSellingPage() {
     </form>
     <section className="content-card selling-card">
       <div className="card-heading"><div><h2>Recent sales</h2><p>Previously recorded livestock sales.</p></div></div>
-      {loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>DATE</th><th>ANIMAL</th><th className="text-end">ACTUAL PRICE</th><th>BUYER</th><th>REFERENCE</th></tr></thead><tbody>{sales.map((sale, i) => <tr key={sale.id ?? i}><td>{new Date(sale.transactionDate).toLocaleDateString('en-PH')}</td><td><strong>{sale.livestockName || sale.tagNumber}</strong><small className="d-block text-secondary">{sale.tagNumber}</small></td><td className="text-end fw-semibold">{money(sale.amount)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td></tr>)}</tbody></table></div>}
+      {loadingSales ? <div className="empty-state">Loading sales history...</div> : sales.length === 0 ? <div className="empty-state">No sales have been recorded yet.</div> : <div className="table-responsive"><table className="table selling-table align-middle mb-0"><thead><tr><th>DATE</th><th>ANIMAL</th><th className="text-end">ACTUAL PRICE</th><th>BUYER</th><th>REFERENCE</th></tr></thead><tbody>{sales.map((sale, i) => <tr key={sale.id ?? i}><td>{new Date(sale.transactionDate).toLocaleDateString('en-PH')}</td><td><strong>{sale.livestockId.slice(0, 8)}</strong><small className="d-block text-secondary">{sale.livestockId}</small></td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td><td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td></tr>)}</tbody></table></div>}
     </section>
   </div>;
 }
