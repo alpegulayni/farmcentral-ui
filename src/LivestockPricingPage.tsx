@@ -59,7 +59,7 @@ export default function LivestockPricingPage() {
       {isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
         rows.length === 0 ? <div className="empty-state"><div className="empty-icon"><i className="bi bi-calculator" /></div><strong>No active livestock to evaluate</strong><span>Register livestock and record their purchase, consumption, and expense details.</span></div> :
         <div className="table-responsive"><table className="table pricing-table align-middle mb-0">
-          <thead><tr><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">FEED COST</th><th className="text-end">TOTAL COST</th><th className="text-end">BREAK-EVEN / KG</th><th className="text-end">SUGGESTED / KG</th><th>DETAILS</th></tr></thead>
+          <thead><tr><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">ACQUISITION COST</th><th className="text-end">FEED COST</th><th className="text-end">TOTAL COST</th><th className="text-end">BREAK-EVEN / KG</th><th className="text-end">SUGGESTED / KG</th><th>DETAILS</th></tr></thead>
           <tbody>{rows.map(animal => <AnimalRows key={animal.livestockId} animal={animal} expanded={expandedAnimal === animal.livestockId} onToggle={() => setExpandedAnimal(expandedAnimal === animal.livestockId ? null : animal.livestockId)} />)}</tbody>
         </table></div>}
     </section>
@@ -73,6 +73,7 @@ export default function LivestockPricingPage() {
             <GroupMetric label="Members" value={String(groupQuery.data.memberCount)} />
             <GroupMetric label="Total weight" value={`${number(groupQuery.data.totalWeightKg)} kg`} />
             <GroupMetric label="Total raising cost" value={money(groupQuery.data.totalRaisingCost)} />
+            <GroupMetric label="Acquisition cost" value={money(groupQuery.data.acquisitionCost)} />
             <GroupMetric label="Feed cost" value={money(groupQuery.data.feedCost)} />
             <GroupMetric label="Break-even / kg" value={money(groupQuery.data.breakEvenPricePerKg)} />
             <GroupMetric label="Suggested / kg" value={money(groupQuery.data.suggestedPricePerKg)} />
@@ -90,13 +91,14 @@ function AnimalRows({ animal, expanded, onToggle }: { animal: AnimalPricingResul
       <td><div className="pricing-animal-name"><strong>{animal.name}</strong><small>{animal.tagNumber}{animal.breed ? ` · ${animal.breed}` : ''}</small></div></td>
       <td>{animal.type}</td>
       <td className="text-end">{number(animal.currentWeightKg)} kg</td>
+      <td className="text-end">{money(animal.acquisitionCost)}</td>
       <td className="text-end">{money(animal.feedCost)}</td>
       <td className="text-end fw-semibold">{money(animal.totalRaisingCost)}</td>
       <td className="text-end">{money(animal.breakEvenPricePerKg)}</td>
       <td className="text-end pricing-suggested">{money(animal.suggestedPricePerKg)}</td>
       <td><button className="btn btn-sm btn-outline-secondary pricing-detail-button" onClick={onToggle} aria-expanded={expanded}><i className={`bi bi-chevron-${expanded ? 'up' : 'down'} me-1`} />{expanded ? 'Hide' : 'View'}</button></td>
     </tr>
-    {expanded && <tr className="pricing-breakdown-row"><td colSpan={8}>
+    {expanded && <tr className="pricing-breakdown-row"><td colSpan={9}>
       <div className="pricing-breakdown">
         <div className="pricing-breakdown-heading"><div><strong>Cost breakdown · {animal.name}</strong><small>Each line is linked to its source record in FarmCentral.</small></div><span className={animal.dataComplete ? 'pricing-data-complete' : 'pricing-data-incomplete'}>{animal.dataComplete ? 'Data available' : 'Incomplete data'}</span></div>
         <div className="table-responsive"><table className="table table-sm mb-0"><thead><tr><th>COST TYPE</th><th>SOURCE</th><th>DATE</th><th className="text-end">QTY (KG)</th><th className="text-end">UNIT COST</th><th className="text-end">AMOUNT</th><th>RECORD ID</th></tr></thead><tbody>
