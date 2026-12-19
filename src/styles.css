@@ -723,7 +723,7 @@
 .profitability-filter-control::placeholder { color: #74849a; }
 .profitability-filter-control:focus {
   border-color: #269c69;
-  box-shadow: 0 0 0 .2rem #2696925;
+  box-shadow: 0 0 0 .2rem #269c6925;
 }
 .profitability-clear-button {
   min-height: 38px;
