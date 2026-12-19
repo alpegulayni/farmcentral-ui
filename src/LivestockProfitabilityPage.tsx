@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery } from './app/services/farmCentralApi';
+import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetAllGeneralLivestockExpenseAllocationsQuery } from './app/services/farmCentralApi';
 import type { ProductionGroup } from './app/services/farmCentralApi';
 
 const money = (value?: number | null) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value ?? 0);
@@ -13,6 +13,11 @@ export default function LivestockProfitabilityPage() {
   const params = useMemo(() => ({ from: from || undefined, to: to || undefined, groupId: groupId || undefined, livestockType: livestockType || undefined }), [from, to, groupId, livestockType]);
   const { data, isLoading, isFetching, isError, refetch } = useGetLivestockProfitabilityQuery(params);
   const { data: groupsData = [] } = useGetProductionGroupsQuery();
+  const { data: salesData = [], isLoading: loadingRecentSales, isError: recentSalesError } = useGetLivestockSalesQuery();
+  const { data: livestockData } = useGetLivestockQuery({ page: 1, pageSize: 500 });
+  const { data: allocationRows = [], isLoading: loadingAllocations, isError: allocationsError } = useGetAllGeneralLivestockExpenseAllocationsQuery();
+  const animalById = useMemo(() => new Map((livestockData?.items ?? []).map(animal => [animal.id, animal])), [livestockData]);
+  const recentSales = useMemo(() => salesData.filter(sale => !sale.isVoided).slice(0, 10), [salesData]);
   const groups: ProductionGroup[] = groupsData.map(x => 'group' in x ? x.group : x);
   const rows = data?.sales ?? [];
   const toggle = (id: string) => setExpanded(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
@@ -27,6 +32,37 @@ export default function LivestockProfitabilityPage() {
         <button className="btn profitability-clear-button align-self-end" onClick={() => { setFrom(''); setTo(''); setGroupId(''); setLivestockType(''); }}>Clear filters</button>
       </div>
       {from || to ? <div className="px-3 pb-2 small text-muted">Showing sales {from ? `from ${from}` : 'from all dates'} {to ? `through ${to}` : 'to present'}. Costs are counted up to each animal's sale date.</div> : null}
+    </section>
+
+    <section className="content-card mb-3">
+      <div className="card-heading"><div><h2>Recent livestock sales</h2><p>Latest 10 completed sales, newest first.</p></div><span className="badge text-bg-light">{recentSales.length} sales</span></div>
+      {recentSalesError && <div className="alert alert-warning">Could not load recent sales. Check the livestock sales API and retry.</div>}
+      {loadingRecentSales ? <div className="empty-state">Loading recent sales...</div> : recentSales.length === 0 ? <div className="empty-state"><strong>No completed sales yet</strong><span>New livestock sales will appear here.</span></div> :
+        <div className="table-responsive"><table className="table livestock-table align-middle mb-0">
+          <thead><tr><th>SALE DATE</th><th>ANIMAL</th><th>TYPE / GROUP</th><th>BUYER</th><th>REFERENCE</th><th className="text-end">SALE AMOUNT</th></tr></thead>
+          <tbody>{recentSales.map(sale => { const animal = animalById.get(sale.livestockId); return <tr key={sale.id}>
+            <td>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')}</td>
+            <td><strong>{animal?.name ?? 'Unknown animal'}</strong><small className="d-block text-muted">{animal?.tagNumber ?? sale.livestockId}</small></td>
+            <td>{animal?.type ?? '—'}<small className="d-block text-muted">{sale.group ? sale.group.groupNumber + ' · ' + sale.group.name : 'No group'}</small></td>
+            <td>{sale.partyName || '—'}</td><td>{sale.referenceNumber || '—'}</td><td className="text-end fw-semibold">{money(sale.actualSellingPrice)}</td>
+          </tr>; })}</tbody>
+        </table></div>
+      }
+    </section>
+    <section className="content-card mb-3">
+      <div className="card-heading"><div><h2>General livestock expense allocations</h2><p>Saved allocations retrieved from the General Livestock Expenses ledger.</p></div><strong>{money(allocationRows.reduce((total, row) => total + row.allocatedAmount, 0))}</strong></div>
+      {allocationsError && <div className="alert alert-warning">Could not load saved allocations. Check the general livestock expenses API and retry.</div>}
+      {loadingAllocations ? <div className="empty-state">Loading saved allocations...</div> : allocationRows.length === 0 ? <div className="empty-state"><strong>No expense allocations recorded</strong><span>Allocations saved in General Livestock Expenses will appear here.</span></div> :
+        <div className="table-responsive"><table className="table livestock-table align-middle mb-0">
+          <thead><tr><th>ALLOCATED DATE</th><th>EXPENSE DATE</th><th>ANIMAL</th><th>TYPE</th><th>EXPENSE</th><th>CATEGORY</th><th className="text-end">ALLOCATED</th><th>METHOD / NOTES</th></tr></thead>
+          <tbody>{allocationRows.map(allocation => <tr key={allocation.id}>
+            <td>{new Date(allocation.allocatedAt).toLocaleDateString('en-PH')}</td><td>{new Date(allocation.expenseDate + 'T00:00:00').toLocaleDateString('en-PH')}</td>
+            <td><strong>{allocation.livestockName}</strong><small className="d-block text-muted">{allocation.tagNumber}</small></td><td>{allocation.livestockType}</td>
+            <td><strong>{allocation.description}</strong><small className="d-block text-muted">{money(allocation.expenseAmount)} original</small></td><td>{allocation.category}</td>
+            <td className="text-end fw-semibold">{money(allocation.allocatedAmount)}</td><td>{allocation.allocationMethod}{allocation.notes ? <small className="d-block text-muted">{allocation.notes}</small> : null}</td>
+          </tr>)}</tbody>
+        </table></div>
+      }
     </section>
     {isError && <div className="alert alert-danger">Could not load profitability data. Check that the backend endpoint is deployed, then retry. <button className="btn btn-sm btn-outline-dark ms-2" onClick={() => refetch()}>Retry</button></div>}
     {isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Calculating livestock profitability...</div> : <>
