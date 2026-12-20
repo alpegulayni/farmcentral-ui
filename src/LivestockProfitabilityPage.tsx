@@ -94,7 +94,7 @@ export default function LivestockProfitabilityPage() {
       notes: `Equal allocation from bulk sale ${selectedSale.referenceNumber || selectedSale.transactionDate}`,
     }));
     try {
-      await allocateExpense({ id: selectedExpense.id, body: { allocations } }).unwrap();
+      await allocateExpense({ id: selectedExpense.id, body: { allocations, allocationMethod: 'Equal' } }).unwrap();
       setAllocationMessage(`Allocated ${money(selectedExpense.remainingAmount)} equally across ${animalIds.length} animals. Expense status has been updated.`);
       setSelectedSaleKey('');
       setSelectedExpenseId('');
