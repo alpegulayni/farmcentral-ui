@@ -917,3 +917,73 @@
 .profitability-page .profitability-picker-trigger:focus-visible {
   outline: 0;
 }
+
+
+/* Data management hierarchy — dark dashboard controls and aligned tree */
+.data-management-card { overflow: hidden; }
+.data-management-heading { align-items: center; gap: 18px; }
+.data-management-refresh {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 38px; padding: 8px 14px; border-color: #43566e;
+  background: #1b2a3d; color: #dce6f1; border-radius: 8px;
+}
+.data-management-refresh:hover:not(:disabled) { background: #263950; border-color: #5b7695; color: #fff; }
+.data-management-protection {
+  margin: 0 18px 20px; padding: 13px 15px; border: 1px solid #806d36;
+  border-radius: 9px; background: #302b1c; color: #ead99b;
+  font-size: 12px; line-height: 1.5;
+}
+.data-management-toolbar { padding: 0 18px; }
+.data-management-toolbar > div:first-child { min-width: 220px; }
+.data-management-toolbar > div:first-child strong { color: #eaf0f7; font-size: 13px; }
+.data-management-toolbar > div:first-child small { margin-top: 4px; color: #8fa0b5 !important; font-size: 11px; }
+.data-management-actions { align-items: center; justify-content: flex-end; }
+.data-management-actions .btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 33px; padding: 6px 10px; border-radius: 7px;
+  border-color: #43566e; background: #1b2a3d; color: #cbd7e5;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.data-management-actions .btn:hover { border-color: #5c7898; background: #263950; color: #fff; }
+.data-management-actions .btn-outline-success { border-color: #267c5a; background: #17382f; color: #8de0b6; }
+.data-management-actions .btn-outline-success:hover { background: #20503f; color: #c0f4d8; }
+.data-management-actions .btn-outline-warning { border-color: #8b7132; background: #3a321e; color: #f0d68a; }
+.data-management-actions .btn-outline-warning:hover { background: #504326; color: #ffedb8; }
+.data-management-tree-row {
+  min-height: 56px; padding-right: 18px !important; border-color: #304157 !important;
+  transition: background .15s ease;
+}
+.data-management-tree-row:hover { background: rgba(94,125,160,.09); }
+.data-management-tree-row > div { min-width: 0; }
+.data-management-tree-row label { min-width: 0; gap: 11px !important; }
+.data-management-tree-row label > span { min-width: 0; color: #e5edf6; font-size: 12px; }
+.data-management-tree-row label strong { font-weight: 700; }
+.data-management-tree-row label small { margin-top: 3px; color: #91a2b7 !important; font-size: 10px; }
+.data-management-checkbox {
+  width: 16px; height: 16px; flex: 0 0 16px; margin: 0 !important;
+  border: 1px solid #657b95; border-radius: 4px; background-color: #101d2e;
+  cursor: pointer; box-shadow: none !important;
+}
+.data-management-checkbox:checked { border-color: #28a66c; background-color: #28a66c; }
+.data-management-checkbox:indeterminate { border-color: #36b77c; background-color: #247d57; }
+.data-management-checkbox:focus { border-color: #45c58a; box-shadow: 0 0 0 3px rgba(55,183,125,.16) !important; }
+.data-management-record-count {
+  flex: 0 0 auto; padding: 5px 9px; border: 1px solid #3a4d64;
+  border-radius: 999px; background: #17283b; color: #aebdd0;
+  font-size: 10px; font-weight: 600; white-space: nowrap;
+}
+.data-management-selection-count {
+  display: inline-flex; align-items: center; padding: 8px 11px;
+  border: 1px solid #344a60; border-radius: 8px;
+  background: #17283b; color: #b7c7d9; font-size: 11px; font-weight: 600;
+}
+.data-management-selection-count i { color: #70d7a4; }
+@media (max-width: 767.98px) {
+  .data-management-toolbar { align-items: flex-start !important; }
+  .data-management-actions { width: 100%; justify-content: flex-start; }
+  .data-management-actions .btn { flex: 1 1 auto; }
+  .data-management-tree-row { gap: 8px !important; }
+  .data-management-tree-row label { gap: 8px !important; }
+  .data-management-record-count { font-size: 9px; padding: 4px 7px; }
+  .data-management-protection { margin-left: 12px; margin-right: 12px; }
+}
