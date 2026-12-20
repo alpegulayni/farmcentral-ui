@@ -218,7 +218,7 @@ export interface CreateGeneralLivestockExpenseRequest {
   livestockType:GeneralLivestockType; category:string; description:string; amount:number; expenseDate:string;
   supplierName?:string; receiptNumber?:string; notes?:string;
 }
-export interface GeneralExpenseAllocationRequest { allocations:{livestockId:string;amount:number;notes?:string}[]; }
+export interface GeneralExpenseAllocationRequest { allocations:{livestockId:string;amount:number;notes?:string}[]; allocationMethod?:'Manual'|'Equal'; }
 
 export interface DataManagementTable {
   key: string;
