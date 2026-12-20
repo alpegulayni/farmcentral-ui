@@ -120,11 +120,11 @@ function AnimalRows({ animal, isFetching, expanded, onToggle }: { animal: Animal
       <td><div className="pricing-animal-name"><strong>{animal.name}</strong><small>{animal.tagNumber}{animal.breed ? ` · ${animal.breed}` : ''}</small></div></td>
       <td>{animal.type}</td>
       <td className="text-end">{number(animal.currentWeightKg)} kg</td>
-      <td className="text-end">{money(animal.acquisitionCost)}</td>
-      <td className="text-end">{money(animal.feedCost)}</td>
-      <td className="text-end fw-semibold">{money(animal.totalRaisingCost)}</td>
-      <td className="text-end">{money(animal.estimatedMarketValue)}</td>
-      <td className="text-end">{money(animal.breakEvenPricePerKg)}</td>
+      <td className="text-end">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.acquisitionCost)}</td>
+      <td className="text-end">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.feedCost)}</td>
+      <td className="text-end fw-semibold">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.totalRaisingCost)}</td>
+      <td className="text-end">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.estimatedMarketValue)}</td>
+      <td className="text-end">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.breakEvenPricePerKg)}</td>
       <td className="text-end pricing-suggested">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.suggestedPricePerKg)}</td>
       <td className="text-end pricing-suggested">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.suggestedSellingAmount)}</td>
       <td><button className="btn btn-sm btn-outline-secondary pricing-detail-button" onClick={onToggle} aria-expanded={expanded}><i className={`bi bi-chevron-${expanded ? 'up' : 'down'} me-1`} />{expanded ? 'Hide' : 'View'}</button></td>
