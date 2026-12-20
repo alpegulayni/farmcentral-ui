@@ -183,10 +183,15 @@ export default function LivestockProfitabilityPage() {
         await allocateExpense({ id: expense.id, body: { allocations, allocationMethod: 'Equal' } }).unwrap();
       }
       const totalAllocated = selectedExpenses.reduce((sum, expense) => sum + expense.remainingAmount, 0);
-      setAllocationMessage('Allocated ' + money(totalAllocated) + ' across ' + selectedAnimalIds.length + ' animals from ' + selectedSales.length + ' sales using ' + selectedExpenses.length + ' expenses. Expense statuses have been updated.');
-      setCalculationSummary(null);
-      setSelectedSaleKeys([]);
-      setSelectedExpenseIds([]);
+      const refreshed = await refetch();
+      const selectedRows = (refreshed.data?.sales ?? []).filter(row => selectedAnimalIds.includes(row.livestockId));
+      if (selectedRows.length === 0) {
+        setAllocationError('Allocations were saved, but no profitability records were returned for the selected animals. Clear the report filters and refresh to calculate the summary.');
+        return;
+      }
+      const summary = selectedRows.reduce((totals, row) => ({ revenue: totals.revenue + row.revenue, costs: totals.costs + row.totalCost, profit: totals.profit + row.profit }), { revenue: 0, costs: 0, profit: 0 });
+      setCalculationSummary({ sales: selectedSales.length, animals: selectedRows.length, saleIds: [...new Set(selectedSales.flatMap(sale => sale.saleIds))], ...summary });
+      setAllocationMessage('Allocated ' + money(totalAllocated) + ' across ' + selectedAnimalIds.length + ' animals from ' + selectedSales.length + ' sales. The profitability summary has been refreshed with the new allocations.');
       setSalesDropdownOpen(false);
       setExpensesDropdownOpen(false);
     } catch (error: unknown) {
@@ -231,7 +236,7 @@ export default function LivestockProfitabilityPage() {
       {allocationActionMessage && <div className="alert alert-success mx-3">{allocationActionMessage}</div>}
       {allocationActionError && <div className="alert alert-danger mx-3">{allocationActionError}</div>}
       <div className="row g-3 p-3">
-        <div className="col-12 col-lg-5">
+        <div className="col-12 col-lg-3">
           <label className="form-label d-block">Recent livestock sales</label>
           <div className="dropdown position-relative" ref={salesDropdownRef} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSalesDropdownOpen(false); }}>
             <button type="button" className="form-select profitability-picker-trigger text-start d-flex justify-content-between align-items-center" onClick={() => setSalesDropdownOpen(open => !open)}><span>{selectedSales.length ? selectedSales.length + ' sale(s) selected' : 'Select sales'}</span><span className="text-muted">▾</span></button>
@@ -252,7 +257,7 @@ export default function LivestockProfitabilityPage() {
             </div>)}
           </div>}
         </div>
-        <div className="col-12 col-lg-5">
+        <div className="col-12 col-lg-3">
           <label className="form-label d-block">General livestock expenses</label>
           <div className="dropdown position-relative" ref={expensesDropdownRef} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setExpensesDropdownOpen(false); }}>
             <button type="button" className="form-select text-start d-flex justify-content-between align-items-center" onClick={() => setExpensesDropdownOpen(open => !open)}><span>{selectedExpenses.length ? selectedExpenses.length + ' expense(s) selected' : 'Select expenses'}</span><span className="text-muted">▾</span></button>
@@ -274,17 +279,18 @@ export default function LivestockProfitabilityPage() {
           </div>}
           {loadingExpenses && <small className="text-muted">Loading expenses...</small>}
         </div>
+        <div className="col-12 col-lg-2">
+          <label className="form-label d-block">Calculation name *</label>
+          <input className="form-control" maxLength={120} value={calculationName} onChange={e => { setCalculationName(e.target.value); setCalculationSummary(null); }} placeholder="e.g. December sales" />
+        </div>
+        <div className="col-12 col-lg-2">
+          <label className="form-label d-block">Description</label>
+          <input className="form-control" maxLength={500} value={calculationDescription} onChange={e => { setCalculationDescription(e.target.value); setCalculationSummary(null); }} placeholder="Optional notes" />
+        </div>
         <div className="col-12 col-lg-2 d-flex align-items-end"><button className="btn btn-primary w-100" disabled={!canSaveSelection} onClick={saveEqualAllocation}>{savingAllocation ? 'Saving...' : selectedExpenses.length ? 'Save & Calculate' : 'Calculate Actual Income'}</button></div>
       </div>
       {selectedSales.length > 0 && selectedExpenses.length > 0 && <div className="px-3 pb-3 small text-muted">Each selected expense balance is divided equally across the {selectedAnimalIds.length} unique animals in the selected sales. Any rounding remainder is assigned to the final animal for each expense.</div>}
-      {calculationSummary && <div className="mx-3 mb-3 p-3 rounded border">
-        <h3 className="h6 mb-2">Save this calculation</h3>
-        <div className="row g-2">
-          <div className="col-12 col-lg-4"><label className="form-label">Calculation name *</label><input className="form-control" maxLength={120} value={calculationName} onChange={e => setCalculationName(e.target.value)} placeholder="e.g. December 2026 Cattle Sales" /></div>
-          <div className="col-12 col-lg-6"><label className="form-label">Description</label><input className="form-control" maxLength={500} value={calculationDescription} onChange={e => setCalculationDescription(e.target.value)} placeholder="Optional notes about this calculation" /></div>
-          <div className="col-12 col-lg-2 d-flex align-items-end"><button type="button" className="btn btn-success w-100" disabled={!calculationName.trim() || savingCalculation} onClick={saveCalculationHistory}>{savingCalculation ? "Saving..." : "Save calculation"}</button></div>
-        </div>
-      </div>}
+      {calculationSummary && <div className="px-3 pb-3 d-flex justify-content-end"><button type="button" className="btn btn-success" disabled={!calculationName.trim() || savingCalculation} onClick={saveCalculationHistory}>{savingCalculation ? 'Saving...' : 'Save calculation'}</button></div>}
       {calculationSummary && <div className="profitability-calculation-summary mx-3 mb-3"><div><small>Selected sales</small><strong>{calculationSummary.sales}</strong></div><div><small>Animals included</small><strong>{calculationSummary.animals}</strong></div><div><small>Sales revenue</small><strong>{money(calculationSummary.revenue)}</strong></div><div><small>Recorded costs</small><strong>{money(calculationSummary.costs)}</strong></div><div className="profit"><small>Actual income</small><strong>{money(calculationSummary.profit)}</strong></div></div>}
     </section>
     <section className="content-card mb-3">
