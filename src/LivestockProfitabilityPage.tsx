@@ -465,16 +465,17 @@ export default function LivestockProfitabilityPage() {
       <p className="small text-muted mt-3">Profit is calculated per sold animal as sale revenue less recorded costs up to its sale date. Unallocated general expenses are shown separately and are not deducted. Ensure each general expense is allocated only once. Figures depend on the completeness of your purchase, consumption, expense, and sale records.</p>
     </>}
     {pendingDeleteCalculation && <>
-      <div className="modal fade show d-block" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="deleteCalculationModalTitle" onMouseDown={event => { if (event.target === event.currentTarget && !deletingCalculation) setPendingDeleteCalculation(null); }}>
+      <div className="modal fade show d-block production-confirm-modal" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="deleteCalculationModalTitle" onMouseDown={event => { if (event.target === event.currentTarget && !deletingCalculation) setPendingDeleteCalculation(null); }}>
         <div className="modal-dialog modal-dialog-centered" role="document">
           <div className="modal-content">
-            <div className="modal-header">
-              <h5 className="modal-title" id="deleteCalculationModalTitle"><i className="bi bi-exclamation-triangle text-danger me-2" />Delete saved calculation?</h5>
-              <button type="button" className="btn-close" aria-label="Close" disabled={deletingCalculation} onClick={() => setPendingDeleteCalculation(null)} />
+            <div className="modal-header d-flex align-items-center gap-3">
+              <div className="production-confirm-icon"><i className="bi bi-trash3" /></div>
+              <div className="flex-grow-1"><h5 className="modal-title mb-0" id="deleteCalculationModalTitle">Delete saved calculation?</h5><small>Confirm this action</small></div>
+              <button type="button" className="btn-close btn-close-white" aria-label="Close" disabled={deletingCalculation} onClick={() => setPendingDeleteCalculation(null)} />
             </div>
             <div className="modal-body">
-              <p className="mb-2">Are you sure you want to delete <strong>{pendingDeleteCalculation.name}</strong>?</p>
-              <p className="text-muted small mb-0">This removes only the saved calculation snapshot. Original livestock sales and expenses will not be affected.</p>
+              <p>Are you sure you want to delete <strong>{pendingDeleteCalculation.name}</strong>?</p>
+              <div className="production-confirm-note"><i className="bi bi-info-circle" /><span>This removes only the saved calculation snapshot. Original livestock sales and expenses will not be affected.</span></div>
             </div>
             <div className="modal-footer">
               <button type="button" className="btn btn-outline-secondary" disabled={deletingCalculation} onClick={() => setPendingDeleteCalculation(null)}>Cancel</button>
@@ -483,7 +484,7 @@ export default function LivestockProfitabilityPage() {
           </div>
         </div>
       </div>
-      <div className="modal-backdrop fade show" />
+      <div className="modal-backdrop fade show production-confirm-backdrop" />
     </>}
   </div>;
 }
