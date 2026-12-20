@@ -32,7 +32,7 @@ export default function LivestockPricingPage() {
   const { data: groupData, refetch: refetchGroups } = useGetProductionGroupsQuery(undefined, { refetchOnMountOrArgChange: true });
   const groups = useMemo(() => (groupData ?? []).map(item => 'group' in item ? item.group : item) as ProductionGroup[], [groupData]);
   const groupQuery = useGetProductionGroupPricingQuery(
-    { groupId: selectedGroup, includeGeneralExpenses, includeProductionFeed },
+    selectedGroup,
     { skip: !selectedGroup, refetchOnMountOrArgChange: true },
   );
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function LivestockPricingPage() {
       setIncludeProductionFeed(groupQuery.data.includeProductionFeedCosts);
     }
     else if (!selectedGroup) setMarginInput('');
-  }, [selectedGroup, groupQuery.data?.targetProfitMargin]);
+  }, [selectedGroup, groupQuery.data?.targetProfitMargin, groupQuery.data?.includeGeneralLivestockExpenses, groupQuery.data?.includeProductionFeedCosts]);
   const selectedGroupHasSoldLivestock = Boolean(groupQuery.data?.animals.some(
     animal => animal.status?.toLowerCase() === 'sold',
   ));
