@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   useGetLivestockPricingQuery,
-  useGetFarmLivestockPricingSettingsQuery,
   useSaveProductionGroupMarginMutation,
   useGetProductionGroupsQuery,
   useGetProductionGroupPricingQuery,
@@ -22,7 +21,6 @@ export default function LivestockPricingPage() {
   const [includeGeneralExpenses, setIncludeGeneralExpenses] = useState(false);
   const [includeProductionFeed, setIncludeProductionFeed] = useState(true);
   const [expandedAnimal, setExpandedAnimal] = useState<string | null>(null);
-  const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
   const marginValid = margin === undefined || (Number.isFinite(margin) && margin >= 0 && margin < 100);
   const { currentData: data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery(
     { includeGeneralExpenses, includeProductionFeed },
