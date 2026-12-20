@@ -14,13 +14,55 @@
 .livestock-detail-dialog .form-dialog-body strong{display:block;color:#e5edf6;font-size:12px}
 
 
-/* Consistent, dark-theme-friendly livestock row action buttons. */
-.livestock-row-action{width:34px;height:32px;padding:0;display:inline-grid;place-items:center;border-radius:6px;background:transparent;font-size:13px;line-height:1;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
-.livestock-row-action-view{color:#aebdce;border:1px solid #43546a}
-.livestock-row-action-view:hover,.livestock-row-action-view:focus-visible{color:#edf4fb;background:#2a3a50;border-color:#71849d}
-.livestock-row-action-edit{color:#65d7a2;border:1px solid #247b59}
-.livestock-row-action-edit:hover,.livestock-row-action-edit:focus-visible{color:#a0edc7;background:#173e32;border-color:#36a875}
-.livestock-row-action:focus-visible{outline:2px solid #69d9a5;outline-offset:2px}
+/* High-contrast livestock action icons on the dark dashboard */
+.livestock-row-action {
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 7px;
+  background: #17283b;
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 700;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.livestock-row-action-view {
+  color: #67d8ff;
+  border: 1px solid #2785a8;
+  background: #123247;
+}
+.livestock-row-action-view:hover, .livestock-row-action-view:focus-visible {
+  color: #c4f1ff;
+  background: #17465f;
+  border-color: #58c9f2;
+  box-shadow: 0 0 0 2px rgba(70, 195, 240, .16);
+}
+.livestock-row-action-edit {
+  color: #70e5aa;
+  border: 1px solid #269765;
+  background: #143b30;
+}
+.livestock-row-action-edit:hover, .livestock-row-action-edit:focus-visible {
+  color: #d0ffe5;
+  background: #1b5841;
+  border-color: #55d99a;
+  box-shadow: 0 0 0 2px rgba(85, 217, 154, .16);
+}
+.livestock-row-action-copy {
+  color: #a9a5ff;
+  border: 1px solid #716bd0;
+  background: #29284d;
+}
+.livestock-row-action-copy:hover, .livestock-row-action-copy:focus-visible {
+  color: #e1dfff;
+  background: #3b3970;
+  border-color: #a09aff;
+  box-shadow: 0 0 0 2px rgba(160, 154, 255, .16);
+}
+.livestock-row-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.livestock-row-action i { color: inherit; opacity: 1; }
 
 .health-records-panel{padding:20px}
 .health-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--border)}
