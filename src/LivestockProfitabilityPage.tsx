@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetAllGeneralLivestockExpenseAllocationsQuery, useGetGeneralLivestockExpensesQuery, useAllocateGeneralLivestockExpenseMutation, useRemoveGeneralLivestockExpenseAllocationMutation, useRemoveAllGeneralLivestockExpenseAllocationsMutation } from './app/services/farmCentralApi';
+import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetAllGeneralLivestockExpenseAllocationsQuery, useGetGeneralLivestockExpensesQuery, useAllocateGeneralLivestockExpenseMutation, useRemoveGeneralLivestockExpenseAllocationMutation, useRemoveAllGeneralLivestockExpenseAllocationsMutation, useGetLivestockIncomeCalculationsQuery, useCreateLivestockIncomeCalculationMutation, useDeleteLivestockIncomeCalculationMutation } from './app/services/farmCentralApi';
 import type { ProductionGroup } from './app/services/farmCentralApi';
 
 const money = (value?: number | null) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value ?? 0);
@@ -18,7 +18,11 @@ export default function LivestockProfitabilityPage() {
   const [allocationError, setAllocationError] = useState('');
   const [allocationActionMessage, setAllocationActionMessage] = useState('');
   const [allocationActionError, setAllocationActionError] = useState('');
-  const [calculationSummary, setCalculationSummary] = useState<{ sales: number; animals: number; revenue: number; costs: number; profit: number } | null>(null);
+  const [calculationSummary, setCalculationSummary] = useState<{ sales: number; animals: number; revenue: number; costs: number; profit: number; saleIds: string[] } | null>(null);
+  const [calculationName, setCalculationName] = useState('');
+  const [calculationDescription, setCalculationDescription] = useState('');
+  const [historyMessage, setHistoryMessage] = useState('');
+  const [historyError, setHistoryError] = useState('');
   const salesDropdownRef = useRef<HTMLDivElement>(null);
   const expensesDropdownRef = useRef<HTMLDivElement>(null);
   const params = useMemo(() => ({ from: from || undefined, to: to || undefined, groupId: groupId || undefined, livestockType: livestockType || undefined }), [from, to, groupId, livestockType]);
@@ -31,6 +35,9 @@ export default function LivestockProfitabilityPage() {
   const [allocateExpense, { isLoading: savingAllocation }] = useAllocateGeneralLivestockExpenseMutation();
   const [removeAllocation, { isLoading: removingAllocation }] = useRemoveGeneralLivestockExpenseAllocationMutation();
   const [removeAllAllocations, { isLoading: removingAllAllocations }] = useRemoveAllGeneralLivestockExpenseAllocationsMutation();
+  const { data: calculationHistory = [], isLoading: loadingCalculationHistory, refetch: refetchCalculationHistory } = useGetLivestockIncomeCalculationsQuery();
+  const [createCalculation, { isLoading: savingCalculation }] = useCreateLivestockIncomeCalculationMutation();
+  const [deleteCalculation, { isLoading: deletingCalculation }] = useDeleteLivestockIncomeCalculationMutation();
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
@@ -56,6 +63,7 @@ export default function LivestockProfitabilityPage() {
       animalCount: number;
       totalAmount: number;
       livestockIds: string[];
+      saleIds: string[];
     }>();
 
     salesData.filter(sale => !sale.isVoided).forEach(sale => {
@@ -78,11 +86,13 @@ export default function LivestockProfitabilityPage() {
         animalCount: 0,
         totalAmount: 0,
         livestockIds: [],
+        saleIds: [],
       };
 
       current.animalCount += 1;
       current.totalAmount += sale.actualSellingPrice ?? 0;
       current.livestockIds.push(sale.livestockId);
+      current.saleIds.push(sale.id);
 
       if (animal?.type && !current.group.includes(animal.type)) {
         current.group = current.group === 'No group'
@@ -128,6 +138,21 @@ export default function LivestockProfitabilityPage() {
       setAllocationActionError('Could not undo all allocations for this expense. Refresh the page and try again.');
     }
   };
+  const saveCalculationHistory = async () => {
+    if (!calculationSummary || !calculationName.trim()) return;
+    setHistoryMessage(''); setHistoryError('');
+    try {
+      await createCalculation({ name: calculationName.trim(), description: calculationDescription.trim() || undefined, salesCount: calculationSummary.sales, animalCount: calculationSummary.animals, revenue: calculationSummary.revenue, costs: calculationSummary.costs, selectedSaleIds: calculationSummary.saleIds }).unwrap();
+      setHistoryMessage('Calculation saved to history.'); setCalculationName(''); setCalculationDescription('');
+      await refetchCalculationHistory();
+    } catch { setHistoryError('Could not save this calculation. Please try again.'); }
+  };
+  const removeCalculationHistory = async (id: string, name: string) => {
+    if (!window.confirm('Delete saved calculation "' + name + '"? Original sales and expenses will not be affected.')) return;
+    setHistoryError(''); setHistoryMessage('');
+    try { await deleteCalculation(id).unwrap(); setHistoryMessage('Saved calculation deleted. Original records remain unchanged.'); }
+    catch { setHistoryError('Could not delete this saved calculation.'); }
+  };
   const saveEqualAllocation = async () => {
     if (!canSaveSelection) return;
     setAllocationMessage('');
@@ -140,7 +165,7 @@ export default function LivestockProfitabilityPage() {
         return;
       }
       const summary = selectedRows.reduce((totals, row) => ({ revenue: totals.revenue + row.revenue, costs: totals.costs + row.totalCost, profit: totals.profit + row.profit }), { revenue: 0, costs: 0, profit: 0 });
-      setCalculationSummary({ sales: selectedSales.length, animals: selectedRows.length, ...summary });
+      setCalculationSummary({ sales: selectedSales.length, animals: selectedRows.length, saleIds: [...new Set(selectedSales.flatMap(sale => sale.saleIds))], ...summary });
       setAllocationMessage('Sales selection calculated without creating any general expense allocations. Profit includes recorded costs for the selected animals.');
       setSalesDropdownOpen(false);
       setExpensesDropdownOpen(false);
