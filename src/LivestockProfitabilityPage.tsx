@@ -144,22 +144,44 @@ export default function LivestockProfitabilityPage() {
       {allocationMessage && <div className="alert alert-success mx-3">{allocationMessage}</div>}
       {allocationError && <div className="alert alert-danger mx-3">{String(allocationError)}</div>}
       <div className="row g-3 p-3">
-        <div className="col-12 col-lg-5"><label className="form-label">Recent livestock sale</label>
-          <select className="form-select" value={selectedSaleKey} onChange={e => setSelectedSaleKey(e.target.value)}>
-            <option value="">Select a sale transaction</option>
-            {recentSales.map(sale => <option key={sale.key} value={sale.key}>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')} · {sale.animalCount} animals · {sale.partyName || 'No buyer'} · {money(sale.totalAmount)}</option>)}
-          </select>{selectedSale && <small className="text-muted d-block mt-1">{selectedSale.animalCount} animals selected · {selectedSale.group}</small>}
+        <div className="col-12 col-lg-5">
+          <label className="form-label d-block">Recent livestock sale</label>
+          <div className="border rounded p-2" style={{ maxHeight: 260, overflowY: 'auto' }}>
+            {recentSales.length === 0 ? <small className="text-muted">No recent sales available.</small> : recentSales.map(sale => (
+              <label key={sale.key} className="form-check d-flex align-items-start gap-2 py-2 border-bottom">
+                <input className="form-check-input mt-1" type="checkbox" checked={selectedSaleKey === sale.key} onChange={() => setSelectedSaleKey(current => current === sale.key ? '' : sale.key)} />
+                <span className="form-check-label">
+                  <strong>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')} · {sale.animalCount} animals</strong>
+                  <small className="d-block text-muted">{sale.partyName || 'No buyer'} · {money(sale.totalAmount)}</small>
+                  <small className="d-block text-muted">{sale.group}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+          {selectedSale && <small className="text-muted d-block mt-1">{new Set(selectedSale.livestockIds).size} unique animals selected.</small>}
         </div>
-        <div className="col-12 col-lg-5"><label className="form-label">General livestock expense</label>
-          <select className="form-select" value={selectedExpenseId} onChange={e => setSelectedExpenseId(e.target.value)}>
-            <option value="">Select an expense</option>
-            {generalExpenses.filter(expense => expense.remainingAmount > 0).map(expense => <option key={expense.id} value={expense.id}>{expense.description} · {expense.livestockType} · Remaining {money(expense.remainingAmount)}</option>)}
-          </select>{selectedExpense && <small className="text-muted d-block mt-1">{selectedExpense.status} · {money(selectedExpense.remainingAmount)} remaining · {selectedExpense.livestockType}</small>}
+        <div className="col-12 col-lg-5">
+          <label className="form-label d-block">General livestock expense</label>
+          <div className="border rounded p-2" style={{ maxHeight: 260, overflowY: 'auto' }}>
+            {generalExpenses.filter(expense => expense.remainingAmount > 0).length === 0
+              ? <small className="text-muted">No expenses with a remaining balance.</small>
+              : generalExpenses.filter(expense => expense.remainingAmount > 0).map(expense => (
+                <label key={expense.id} className="form-check d-flex align-items-start gap-2 py-2 border-bottom">
+                  <input className="form-check-input mt-1" type="checkbox" checked={selectedExpenseId === expense.id} onChange={() => setSelectedExpenseId(current => current === expense.id ? '' : expense.id)} />
+                  <span className="form-check-label">
+                    <strong>{expense.description}</strong>
+                    <small className="d-block text-muted">{expense.livestockType} · Remaining {money(expense.remainingAmount)}</small>
+                    <small className="d-block text-muted">{expense.status}</small>
+                  </span>
+                </label>
+              ))}
+          </div>
+          {selectedExpense && <small className="text-muted d-block mt-1">{money(selectedExpense.remainingAmount)} remaining · {selectedExpense.livestockType}</small>}
           {loadingExpenses && <small className="text-muted">Loading expenses...</small>}
         </div>
         <div className="col-12 col-lg-2 d-flex align-items-end"><button className="btn btn-primary w-100" disabled={!canAllocate} onClick={saveEqualAllocation}>{savingAllocation ? 'Saving...' : 'Save Allocation'}</button></div>
       </div>
-      {selectedSale && selectedExpense && <div className="px-3 pb-3 small text-muted">Estimated allocation per animal: {money(Math.floor(selectedExpense.remainingAmount * 100 / selectedSale.animalCount) / 100)}. Any rounding remainder is assigned to the last animal so the full balance is accounted for.</div>}
+      {selectedSale && selectedExpense && <div className="px-3 pb-3 small text-muted">Estimated allocation per animal: {money(Math.floor(selectedExpense.remainingAmount * 100 / new Set(selectedSale.livestockIds).size) / 100)}. Any rounding remainder is assigned to the last animal so the full balance is accounted for.</div>}
     </section>
     <section className="content-card mb-3">
       <div className="card-heading"><div><h2>General livestock expense allocations</h2><p>Saved allocations retrieved from the General Livestock Expenses ledger.</p></div><strong>{money(allocationRows.reduce((total, row) => total + row.allocatedAmount, 0))}</strong></div>
