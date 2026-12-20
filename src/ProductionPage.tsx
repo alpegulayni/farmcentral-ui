@@ -7,7 +7,7 @@ import {
   useCreateProductionGroupMutation, useGetFeedConsumptionQuery, useGetFeedProductsQuery,
   useGetFeedPurchasesQuery, useGetFeedStockQuery, useGetFeedSuppliersQuery, useRemoveFeedPurchaseMutation,
   useGetLivestockQuery, useGetProductionBatchesQuery, useGetProductionGroupsQuery,
-  type ProductionPurpose, type ProductionBatch
+  type ProductionPurpose, type ProductionBatch, type FeedPurchase, type FeedConsumption
 } from './app/services/farmCentralApi';
 
 type Tab = 'groups'|'inventory'|'purchases'|'consumption';
@@ -109,6 +109,17 @@ export default function ProductionPage() {
   const [createConsumption,{isLoading:createConsumptionLoading}] = useRecordFeedConsumptionMutation();
 
   const selectedPurchase = useMemo(()=>purchases.data?.find(x=>x.id===consumePurchase),[purchases.data,consumePurchase]);
+  const purchaseById = useMemo(() => new Map<string, FeedPurchase>(
+    (purchases.data ?? []).map((purchase): [string, FeedPurchase] => [purchase.id, purchase])
+  ), [purchases.data]);
+  const consumptionCost = (record: FeedConsumption): number => {
+    const lot = purchaseById.get(record.feedPurchaseId);
+    if (!lot || lot.quantityPurchasedKg <= 0) return 0;
+    return record.quantityKg * lot.totalCost / lot.quantityPurchasedKg;
+  };
+  const totalConsumptionCost = (consumption.data ?? []).reduce(
+    (sum, record) => sum + consumptionCost(record as FeedConsumption), 0
+  );
   const purchaseTotal = Math.max(0,Number(packageCount||0)*Number(price||0)+Number(delivery||0));
   const run = async (action:()=>Promise<unknown>,success:string): Promise<boolean> => {
     setMessage('');
@@ -281,7 +292,7 @@ export default function ProductionPage() {
           {selectedPurchase&&Number(consumeQty)>0&&<div className="consumption-result"><div><span>Remaining after consumption</span><strong>{Math.max(0,selectedPurchase.remainingKg-Number(consumeQty)).toLocaleString(undefined,{maximumFractionDigits:3})} kg</strong></div><small>{selectedPurchase.remainingKg.toLocaleString(undefined,{maximumFractionDigits:3})} kg available − {Number(consumeQty).toLocaleString(undefined,{maximumFractionDigits:3})} kg used</small></div>}
         </div>
         <button className="btn btn-success purchase-save-button" disabled={createConsumptionLoading||!selectedPurchase||!consumeGroup||Number(consumeQty)<=0||Number(consumeQty)>selectedPurchase.remainingKg}>{createConsumptionLoading?'Saving…':'Record consumption'}</button>
-      </form></section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading"><div><h2>Consumption history</h2><p>Feed used by each production group.</p></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Date</th><th>Group</th><th>Feed / lot</th><th className="text-end">Quantity</th></tr></thead><tbody>{(consumption.data??[]).map(x=><tr key={x.id}><td>{x.consumptionDate}</td><td>{x.groupName??'—'}</td><td><strong>{x.productName}</strong><small>{x.purchaseReference}</small></td><td className="text-end">{x.quantityKg.toLocaleString(undefined,{maximumFractionDigits:3})} kg</td></tr>)}{!consumption.data?.length&&<tr><td colSpan={4} className="text-center text-secondary py-4">No consumption recorded.</td></tr>}</tbody></table></div></section></div></div>}
+      </form></section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card"><div className="card-heading align-items-center"><div><h2>Consumption history</h2><p>Feed used by each production group, with cost valued from its purchase lot.</p></div><div className="text-end"><small className="d-block text-secondary">Total consumption cost</small><strong className="fs-5 text-success">{money(totalConsumptionCost)}</strong></div></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table"><thead><tr><th>Date</th><th>Group</th><th>Feed / lot</th><th className="text-end">Quantity</th><th className="text-end">Total cost</th></tr></thead><tbody>{(consumption.data??[]).map(x=><tr key={x.id}><td>{x.consumptionDate}</td><td>{x.groupName??'—'}</td><td><strong>{x.productName}</strong><small>{x.purchaseReference}</small></td><td className="text-end">{x.quantityKg.toLocaleString(undefined,{maximumFractionDigits:3})} kg</td><td className="text-end fw-semibold">{money(consumptionCost(x))}</td></tr>)}{!consumption.data?.length&&<tr><td colSpan={5} className="text-center text-secondary py-4">No consumption recorded.</td></tr>}</tbody></table></div></section></div></div>}
   </div>;
 }
 
