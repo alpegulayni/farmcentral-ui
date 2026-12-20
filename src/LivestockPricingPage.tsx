@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   useGetLivestockPricingQuery,
   useSaveProductionGroupMarginMutation,
+  useSaveProductionGroupPricingOptionsMutation,
   useGetProductionGroupsQuery,
   useGetProductionGroupPricingQuery,
   type AnimalPricingResult,
@@ -17,6 +18,7 @@ const date = (value?: string | null) => value ? new Date(value).toLocaleDateStri
 export default function LivestockPricingPage() {
   const [marginInput, setMarginInput] = useState('');
   const [saveGroupMargin, { isLoading: isSavingMargin }] = useSaveProductionGroupMarginMutation();
+  const [saveGroupPricingOptions] = useSaveProductionGroupPricingOptionsMutation();
   const [selectedGroup, setSelectedGroup] = useState('');
   const [includeGeneralExpenses, setIncludeGeneralExpenses] = useState(false);
   const [includeProductionFeed, setIncludeProductionFeed] = useState(true);
@@ -34,7 +36,11 @@ export default function LivestockPricingPage() {
     { skip: !selectedGroup, refetchOnMountOrArgChange: true },
   );
   useEffect(() => {
-    if (selectedGroup && groupQuery.data) setMarginInput(groupQuery.data.targetProfitMargin == null ? '' : String(Math.round(groupQuery.data.targetProfitMargin)));
+    if (selectedGroup && groupQuery.data) {
+      setMarginInput(groupQuery.data.targetProfitMargin == null ? '' : String(Math.round(groupQuery.data.targetProfitMargin)));
+      setIncludeGeneralExpenses(groupQuery.data.includeGeneralLivestockExpenses);
+      setIncludeProductionFeed(groupQuery.data.includeProductionFeedCosts);
+    }
     else if (!selectedGroup) setMarginInput('');
   }, [selectedGroup, groupQuery.data?.targetProfitMargin]);
   const selectedGroupHasSoldLivestock = Boolean(groupQuery.data?.animals.some(
@@ -68,11 +74,11 @@ export default function LivestockPricingPage() {
       {!marginValid && <div className="alert alert-danger mb-0">Enter a whole-number margin from 0% to 99%.</div>}
       <div className="pricing-cost-options" aria-label="Additional costs included in pricing">
         <label className="pricing-cost-option">
-          <input type="checkbox" checked={includeGeneralExpenses} onChange={e => setIncludeGeneralExpenses(e.target.checked)} />
+          <input type="checkbox" checked={includeGeneralExpenses} onChange={e => { const checked = e.target.checked; setIncludeGeneralExpenses(checked); if (selectedGroup) void saveGroupPricingOptions({ groupId: selectedGroup, includeGeneralLivestockExpenses: checked, includeProductionFeedCosts: includeProductionFeed }); }} />
           <span><strong>Include general livestock expenses</strong><small>Includes assigned amounts plus the unallocated balance shared equally across active animals of the same type.</small></span>
         </label>
         <label className="pricing-cost-option">
-          <input type="checkbox" checked={includeProductionFeed} onChange={e => setIncludeProductionFeed(e.target.checked)} />
+          <input type="checkbox" checked={includeProductionFeed} onChange={e => { const checked = e.target.checked; setIncludeProductionFeed(checked); if (selectedGroup) void saveGroupPricingOptions({ groupId: selectedGroup, includeGeneralLivestockExpenses: includeGeneralExpenses, includeProductionFeedCosts: checked }); }} />
           <span><strong>Include production feed costs</strong><small>Actual consumed feed valued from FIFO purchase lots. Unconsumed stock is excluded.</small></span>
         </label>
       </div>
