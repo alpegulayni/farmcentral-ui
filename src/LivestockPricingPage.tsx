@@ -27,14 +27,16 @@ export default function LivestockPricingPage() {
     }
   }, [farmPricingSettings]);
   const [selectedGroup, setSelectedGroup] = useState('');
+  const [includeGeneralExpenses, setIncludeGeneralExpenses] = useState(false);
+  const [includeProductionFeed, setIncludeProductionFeed] = useState(true);
   const [expandedAnimal, setExpandedAnimal] = useState<string | null>(null);
   const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
   const marginValid = margin === undefined || (Number.isFinite(margin) && margin >= 0 && margin < 100);
-  const { data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery(marginValid ? margin : undefined);
+  const { data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery({ targetProfitMargin: marginValid ? margin : undefined, includeGeneralExpenses, includeProductionFeed });
   const { data: groupData, refetch: refetchGroups } = useGetProductionGroupsQuery(undefined, { refetchOnMountOrArgChange: true });
   const groups = useMemo(() => (groupData ?? []).map(item => 'group' in item ? item.group : item) as ProductionGroup[], [groupData]);
   const groupQuery = useGetProductionGroupPricingQuery(
-    { groupId: selectedGroup, targetProfitMargin: margin },
+    { groupId: selectedGroup, targetProfitMargin: margin, includeGeneralExpenses, includeProductionFeed },
     { skip: !selectedGroup || !marginValid, refetchOnMountOrArgChange: true },
   );
   const rows = data?.items ?? [];
@@ -58,7 +60,17 @@ export default function LivestockPricingPage() {
         <small>{!settingsLoaded || settingsLoading ? 'Loading farm-wide saved margin…' : isSavingMargin ? 'Saving farm-wide margin…' : 'Saved for the entire farm. Margin is calculated as a percentage of selling revenue. Leave blank for break-even prices only.'}</small>
       </div>
       {!marginValid && <div className="alert alert-danger mb-0">Enter a margin from 0% up to, but not including, 100%.</div>}
-      <div className="pricing-method-note"><i className="bi bi-info-circle" /><span>Feed cost is based on consumed quantities and the landed cost of their purchase lots. Unconsumed stock is not charged to the animal.</span></div>
+      <div className="pricing-cost-options" aria-label="Additional costs included in pricing">
+        <label className="pricing-cost-option">
+          <input type="checkbox" checked={includeGeneralExpenses} onChange={e => setIncludeGeneralExpenses(e.target.checked)} />
+          <span><strong>Include general livestock expenses</strong><small>Allocated electricity, water, labor, maintenance, transport, and other overhead.</small></span>
+        </label>
+        <label className="pricing-cost-option">
+          <input type="checkbox" checked={includeProductionFeed} onChange={e => setIncludeProductionFeed(e.target.checked)} />
+          <span><strong>Include production feed costs</strong><small>Actual consumed feed valued from FIFO purchase lots. Unconsumed stock is excluded.</small></span>
+        </label>
+      </div>
+      <div className="pricing-method-note"><i className="bi bi-info-circle" /><span>Only allocated general expenses are distributed to animals. Production feed is costed from actual consumption, not total purchases, to avoid charging unused inventory.</span></div>
     </section>
 
     <div className="row g-3 pricing-kpis">
