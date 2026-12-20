@@ -32,7 +32,7 @@ export default function LivestockPricingPage() {
   const [expandedAnimal, setExpandedAnimal] = useState<string | null>(null);
   const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
   const marginValid = margin === undefined || (Number.isFinite(margin) && margin >= 0 && margin < 100);
-  const { data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery({ targetProfitMargin: marginValid ? margin : undefined, includeGeneralExpenses, includeProductionFeed });
+  const { currentData: data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery({ targetProfitMargin: marginValid ? margin : undefined, includeGeneralExpenses, includeProductionFeed });
   const { data: groupData, refetch: refetchGroups } = useGetProductionGroupsQuery(undefined, { refetchOnMountOrArgChange: true });
   const groups = useMemo(() => (groupData ?? []).map(item => 'group' in item ? item.group : item) as ProductionGroup[], [groupData]);
   const groupQuery = useGetProductionGroupPricingQuery(
@@ -63,14 +63,14 @@ export default function LivestockPricingPage() {
       <div className="pricing-cost-options" aria-label="Additional costs included in pricing">
         <label className="pricing-cost-option">
           <input type="checkbox" checked={includeGeneralExpenses} onChange={e => setIncludeGeneralExpenses(e.target.checked)} />
-          <span><strong>Include general livestock expenses</strong><small>Allocated electricity, water, labor, maintenance, transport, and other overhead.</small></span>
+          <span><strong>Include general livestock expenses</strong><small>Includes assigned amounts plus the unallocated balance shared equally across active animals of the same type.</small></span>
         </label>
         <label className="pricing-cost-option">
           <input type="checkbox" checked={includeProductionFeed} onChange={e => setIncludeProductionFeed(e.target.checked)} />
           <span><strong>Include production feed costs</strong><small>Actual consumed feed valued from FIFO purchase lots. Unconsumed stock is excluded.</small></span>
         </label>
       </div>
-      <div className="pricing-method-note"><i className="bi bi-info-circle" /><span>Only allocated general expenses are distributed to animals. Production feed is costed from actual consumption, not total purchases, to avoid charging unused inventory.</span></div>
+      <div className="pricing-method-note"><i className="bi bi-info-circle" /><span>General expenses include existing animal allocations and an equal share of any unallocated balance across active animals of the same type. Production feed uses actual consumed quantities valued from FIFO purchase lots; unused stock is excluded.</span></div>
     </section>
 
     <div className="row g-3 pricing-kpis">
@@ -84,7 +84,7 @@ export default function LivestockPricingPage() {
     <section className="content-card pricing-table-card">
       <div className="card-heading"><div><h2>Individual livestock</h2><p>Actual cost breakdown by animal</p></div><span className="pricing-count">{rows.length} animals</span></div>
       {error && <div className="alert alert-warning m-3">Could not load pricing data. Confirm the backend PR is deployed and try again.</div>}
-      {isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
+      {isFetching ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Updating pricing calculations with the selected costs...</div> : isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
         rows.length === 0 ? <div className="empty-state"><div className="empty-icon"><i className="bi bi-calculator" /></div><strong>No active livestock to evaluate</strong><span>Register livestock and record their purchase, consumption, and expense details.</span></div> :
         <div className="table-responsive"><table className="table pricing-table align-middle mb-0">
           <thead><tr><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">ACQUISITION COST</th><th className="text-end">FEED COST</th><th className="text-end">TOTAL COST</th><th className="text-end">MARKET VALUE</th><th className="text-end">BREAK-EVEN / KG</th><th className="text-end">SUGGESTED / KG</th><th className="text-end">SUGGESTED SELLING AMOUNT</th><th>DETAILS</th></tr></thead>
