@@ -379,6 +379,29 @@ export default function LivestockProfitabilityPage() {
         <div className="table-responsive"><table className="table table-sm align-middle mb-0"><thead><tr><th>DATE</th><th>ANIMAL</th><th>BUYER</th><th className="text-end">SELLING PRICE</th><th className="text-end">RECORDED COST</th></tr></thead>
           <tbody>{(item.selectedSaleIds ?? []).map(id => { const sale = salesById.get(id); const animal = sale ? animalById.get(sale.livestockId) : undefined; const profit = sale ? profitabilityByLivestockId.get(sale.livestockId) : undefined; return <tr key={id}><td>{sale ? new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH') : 'Sale record unavailable'}</td><td>{animal?.name ?? animal?.tagNumber ?? sale?.livestockId ?? id}</td><td>{sale?.partyName || '—'}</td><td className="text-end">{sale ? money(sale.actualSellingPrice) : '—'}</td><td className="text-end">{profit ? money(profit.totalCost) : '—'}</td></tr>; })}</tbody>
         </table></div>
+        {(() => {
+          const selectedLivestockIds = new Set((item.selectedSaleIds ?? []).map(id => salesById.get(id)?.livestockId).filter((id): id is string => !!id));
+          const selectedAllocations = allocationRows.filter(allocation => selectedLivestockIds.has(allocation.livestockId));
+          return <div className="mt-4">
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h4 className="h6 mb-0">General livestock expense allocations</h4>
+              <strong>{money(selectedAllocations.reduce((total, row) => total + row.allocatedAmount, 0))}</strong>
+            </div>
+            {allocationsError && <div className="alert alert-warning">Could not load saved allocations. Check the general livestock expenses API and retry.</div>}
+            {loadingAllocations ? <div className="empty-state">Loading saved allocations...</div> : selectedAllocations.length === 0 ? <div className="empty-state"><strong>No allocations for the selected sales</strong><span>Only allocations belonging to animals in this calculation are shown.</span></div> :
+              <div className="table-responsive"><table className="table table-sm livestock-table align-middle mb-0">
+                <thead><tr><th>ALLOCATED DATE</th><th>EXPENSE DATE</th><th>ANIMAL</th><th>TYPE</th><th>EXPENSE</th><th>CATEGORY</th><th className="text-end">ALLOCATED</th><th>METHOD / NOTES</th><th>ACTIONS</th></tr></thead>
+                <tbody>{selectedAllocations.map(allocation => <tr key={allocation.id}>
+                  <td>{new Date(allocation.allocatedAt).toLocaleDateString('en-PH')}</td><td>{new Date(allocation.expenseDate + 'T00:00:00').toLocaleDateString('en-PH')}</td>
+                  <td><strong>{allocation.livestockName}</strong><small className="d-block text-muted">{allocation.tagNumber}</small></td><td>{allocation.livestockType}</td>
+                  <td><strong>{allocation.description}</strong><small className="d-block text-muted">{money(allocation.expenseAmount)} original</small></td><td>{allocation.category}</td>
+                  <td className="text-end fw-semibold">{money(allocation.allocatedAmount)}</td><td>{allocation.allocationMethod}{allocation.notes ? <small className="d-block text-muted">{allocation.notes}</small> : null}</td>
+                  <td><div className="d-flex flex-column gap-1"><button type="button" className="btn btn-sm btn-outline-danger" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllocation(allocation.generalLivestockExpenseId, allocation.id)}>Undo this</button>{allocationRows.findIndex(row => row.generalLivestockExpenseId === allocation.generalLivestockExpenseId) === allocationRows.findIndex(row => row.id === allocation.id) && <button type="button" className="btn btn-sm btn-outline-warning" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllAllocations(allocation.generalLivestockExpenseId, allocation.description)}>Undo all for expense</button>}</div></td>
+                </tr>)}</tbody>
+              </table></div>
+            }
+          </div>;
+        })()}
       </div>)}
       {editingCalculationId && editingRecord && <div className="p-3 border-top">
         <div className="d-flex justify-content-between align-items-center mb-3"><h3 className="h6 mb-0">Edit calculation: {editingRecord.name}</h3><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setEditingCalculationId(null)}>Cancel</button></div>
@@ -395,21 +418,6 @@ export default function LivestockProfitabilityPage() {
         {editRows.length !== editAnimalIds.length && <div className="alert alert-warning">Some selected animals have no profitability data. Refresh before editing this calculation.</div>}
         <button type="button" className="btn btn-primary" disabled={updatingCalculation || !editName.trim() || editSelectedSales.length === 0 || editRows.length !== editAnimalIds.length} onClick={saveEditedCalculation}>{updatingCalculation ? 'Updating...' : 'Save changes & recalculate'}</button>
       </div>}
-    </section>
-    <section className="content-card mb-3">
-      <div className="card-heading"><div><h2>General livestock expense allocations</h2><p>Saved allocations retrieved from the General Livestock Expenses ledger.</p></div><strong>{money(allocationRows.reduce((total, row) => total + row.allocatedAmount, 0))}</strong></div>
-      {allocationsError && <div className="alert alert-warning">Could not load saved allocations. Check the general livestock expenses API and retry.</div>}
-      {loadingAllocations ? <div className="empty-state">Loading saved allocations...</div> : allocationRows.length === 0 ? <div className="empty-state"><strong>No expense allocations recorded</strong><span>Allocations saved in General Livestock Expenses will appear here.</span></div> :
-        <div className="table-responsive"><table className="table livestock-table align-middle mb-0">
-          <thead><tr><th>ALLOCATED DATE</th><th>EXPENSE DATE</th><th>ANIMAL</th><th>TYPE</th><th>EXPENSE</th><th>CATEGORY</th><th className="text-end">ALLOCATED</th><th>METHOD / NOTES</th><th>ACTIONS</th></tr></thead>
-          <tbody>{allocationRows.map(allocation => <tr key={allocation.id}>
-            <td>{new Date(allocation.allocatedAt).toLocaleDateString('en-PH')}</td><td>{new Date(allocation.expenseDate + 'T00:00:00').toLocaleDateString('en-PH')}</td>
-            <td><strong>{allocation.livestockName}</strong><small className="d-block text-muted">{allocation.tagNumber}</small></td><td>{allocation.livestockType}</td>
-            <td><strong>{allocation.description}</strong><small className="d-block text-muted">{money(allocation.expenseAmount)} original</small></td><td>{allocation.category}</td>
-            <td className="text-end fw-semibold">{money(allocation.allocatedAmount)}</td><td>{allocation.allocationMethod}{allocation.notes ? <small className="d-block text-muted">{allocation.notes}</small> : null}</td><td><div className="d-flex flex-column gap-1"><button type="button" className="btn btn-sm btn-outline-danger" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllocation(allocation.generalLivestockExpenseId, allocation.id)}>Undo this</button>{allocationRows.findIndex(row => row.generalLivestockExpenseId === allocation.generalLivestockExpenseId) === allocationRows.findIndex(row => row.id === allocation.id) && <button type="button" className="btn btn-sm btn-outline-warning" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllAllocations(allocation.generalLivestockExpenseId, allocation.description)}>Undo all for expense</button>}</div></td>
-          </tr>)}</tbody>
-        </table></div>
-      }
     </section>
     {isError && <div className="alert alert-danger">Could not load profitability data. Check that the backend endpoint is deployed, then retry. <button className="btn btn-sm btn-outline-dark ms-2" onClick={() => refetch()}>Retry</button></div>}
     {isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Calculating livestock profitability...</div> : <>
