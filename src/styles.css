@@ -763,3 +763,128 @@
 .profitability-page .table tbody tr:hover td { background: #223147; }
 .profitability-page .table .text-success { color: #65d7a2 !important; }
 .profitability-page .table .text-danger { color: #ed9aa8 !important; }
+
+ 
+/* Profitability allocation pickers — polished dark dashboard treatment */
+.profitability-page .profitability-picker-trigger {
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid #3a4d65;
+  border-radius: 8px;
+  background: #142338;
+  color: #e8eef6;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+.profitability-page .profitability-picker-trigger:hover,
+.profitability-page .profitability-picker-trigger:focus-visible {
+  border-color: #37b77d;
+  background: #192b41;
+  color: #f4f8fc;
+  box-shadow: 0 0 0 3px rgba(55,183,125,.12);
+  outline: 0;
+}
+.profitability-page .profitability-picker-menu {
+  --bs-dropdown-bg: #17263a;
+  --bs-dropdown-color: #e5edf6;
+  --bs-dropdown-border-color: #3a4d65;
+  --bs-dropdown-link-color: #dce6f1;
+  --bs-dropdown-link-hover-bg: #22374d;
+  --bs-dropdown-link-hover-color: #f4f8fc;
+  --bs-dropdown-divider-bg: #34475e;
+  z-index: 1055;
+  margin-top: 7px;
+  padding: 7px !important;
+  border: 1px solid #3a4d65;
+  border-radius: 10px;
+  background: #17263a;
+  color: #e5edf6;
+  box-shadow: 0 14px 34px rgba(0,0,0,.38), 0 2px 8px rgba(0,0,0,.2) !important;
+}
+.profitability-page .profitability-picker-option {
+  display: flex;
+  min-height: 64px;
+  align-items: flex-start;
+  gap: 11px !important;
+  padding: 11px 10px !important;
+  border: 0 !important;
+  border-radius: 7px;
+  color: #e5edf6;
+  cursor: pointer;
+  transition: background-color .14s ease;
+}
+.profitability-page .profitability-picker-option + .profitability-picker-option {
+  border-top: 1px solid #2c3f55 !important;
+  border-radius: 0;
+}
+.profitability-page .profitability-picker-option:hover {
+  background: #22374d;
+}
+.profitability-page .profitability-picker-option > span {
+  min-width: 0;
+  line-height: 1.45;
+}
+.profitability-page .profitability-picker-option strong {
+  display: block;
+  color: #f0f5fb;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .05px;
+}
+.profitability-page .profitability-picker-option small {
+  display: block;
+  margin-top: 3px;
+  color: #9aabc0 !important;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.profitability-page .profitability-picker-checkbox {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 2px 0 0 !important;
+  border: 1px solid #62758d;
+  border-radius: 4px;
+  background-color: #101d2e;
+  cursor: pointer;
+  box-shadow: none;
+}
+.profitability-page .profitability-picker-checkbox:checked {
+  border-color: #27a56b;
+  background-color: #27a56b;
+}
+.profitability-page .profitability-picker-checkbox:focus {
+  border-color: #45c58a;
+  box-shadow: 0 0 0 3px rgba(55,183,125,.16);
+}
+.profitability-page .profitability-picker-option:has(.profitability-picker-checkbox:checked) {
+  background: rgba(39,165,107,.09);
+}
+.profitability-page .profitability-picker-option:has(.profitability-picker-checkbox:checked) strong {
+  color: #a4e8c5;
+}
+.profitability-page .profitability-picker-menu .text-muted {
+  color: #93a5ba !important;
+}
+.profitability-page .profitability-picker-menu > small {
+  display: block;
+  padding: 12px 10px;
+  color: #9aabc0 !important;
+}
+.profitability-page .dropdown.position-relative { width: 100%; }
+.profitability-page .form-label {
+  color: #b9c7d8;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .15px;
+}
+.profitability-page .dropdown-menu.show { animation: profitability-menu-in .14s ease-out; }
+@keyframes profitability-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 575.98px) {
+  .profitability-page .profitability-picker-menu { max-height: 250px !important; }
+}
