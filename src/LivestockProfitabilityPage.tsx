@@ -180,7 +180,7 @@ export default function LivestockProfitabilityPage() {
       <div className="row g-3 p-3">
         <div className="col-12 col-lg-5">
           <label className="form-label d-block">Recent livestock sales</label>
-          <div className="dropdown position-relative">
+          <div className="dropdown position-relative" ref={salesDropdownRef}>
             <button type="button" className="form-select profitability-picker-trigger text-start d-flex justify-content-between align-items-center" onClick={() => setSalesDropdownOpen(open => !open)}><span>{selectedSales.length ? selectedSales.length + ' sale(s) selected' : 'Select sales'}</span><span className="text-muted">▾</span></button>
             {salesDropdownOpen && <div className="dropdown-menu profitability-picker-menu show w-100 p-2 shadow" style={{ maxHeight: 280, overflowY: 'auto' }}>
               {recentSales.length === 0 ? <small className="text-muted">No recent sales available.</small> : recentSales.map(sale => (
@@ -195,7 +195,7 @@ export default function LivestockProfitabilityPage() {
         </div>
         <div className="col-12 col-lg-5">
           <label className="form-label d-block">General livestock expenses</label>
-          <div className="dropdown position-relative">
+          <div className="dropdown position-relative" ref={expensesDropdownRef}>
             <button type="button" className="form-select text-start d-flex justify-content-between align-items-center" onClick={() => setExpensesDropdownOpen(open => !open)}><span>{selectedExpenses.length ? selectedExpenses.length + ' expense(s) selected' : 'Select expenses'}</span><span className="text-muted">▾</span></button>
             {expensesDropdownOpen && <div className="dropdown-menu profitability-picker-menu show w-100 p-2 shadow" style={{ maxHeight: 280, overflowY: 'auto' }}>
               {compatibleExpenses.length === 0 ? <small className="text-muted">No compatible expenses with a remaining balance.</small> : compatibleExpenses.map(expense => (
