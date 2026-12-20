@@ -987,3 +987,48 @@
   .data-management-record-count { font-size: 9px; padding: 4px 7px; }
   .data-management-protection { margin-left: 12px; margin-right: 12px; }
 }
+
+
+/* Data management deletion preview — keep tables consistent with the dark workspace */
+.data-management-preview-table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #dce5ef;
+  --bs-table-border-color: #304157;
+  --bs-table-striped-bg: #1b2b3f;
+  --bs-table-striped-color: #e3ebf4;
+  --bs-table-hover-bg: #22364d;
+  --bs-table-hover-color: #f3f7fb;
+  margin: 0;
+  border: 1px solid #304157;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.data-management-preview-table thead th {
+  padding: 12px 14px;
+  background: #17263a !important;
+  color: #9aabc0 !important;
+  border-color: #304157 !important;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .8px;
+}
+.data-management-preview-table tbody td {
+  padding: 11px 14px;
+  background: #1a293c !important;
+  color: #dce5ef !important;
+  border-color: #304157 !important;
+  font-size: 12px;
+}
+.data-management-preview-table tbody tr:hover td { background: #22364d !important; }
+.data-management-preview-table tbody td strong { color: #edf3f9; font-weight: 700; }
+.data-management-preview-table tbody td small { margin-top: 3px; color: #91a2b7 !important; font-size: 10px; }
+.data-management-preview-table tfoot th {
+  padding: 12px 14px;
+  background: #172b3e !important;
+  color: #a9e4c5 !important;
+  border-color: #3b536b !important;
+  font-size: 12px;
+  font-weight: 700;
+}
+.data-management-preview-table tfoot th:last-child { font-variant-numeric: tabular-nums; }
+.data-management-tree-row > div > button:disabled { visibility: hidden; }
