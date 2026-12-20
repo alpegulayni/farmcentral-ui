@@ -281,11 +281,11 @@ export default function LivestockProfitabilityPage() {
         </div>
         <div className="col-12 col-lg-2">
           <label className="form-label d-block">Calculation name *</label>
-          <input className="form-control" maxLength={120} value={calculationName} onChange={e => { setCalculationName(e.target.value); setCalculationSummary(null); }} placeholder="e.g. December sales" />
+          <input className="form-control" maxLength={120} value={calculationName} onChange={e => setCalculationName(e.target.value)} placeholder="e.g. December sales" />
         </div>
         <div className="col-12 col-lg-2">
           <label className="form-label d-block">Description</label>
-          <input className="form-control" maxLength={500} value={calculationDescription} onChange={e => { setCalculationDescription(e.target.value); setCalculationSummary(null); }} placeholder="Optional notes" />
+          <input className="form-control" maxLength={500} value={calculationDescription} onChange={e => setCalculationDescription(e.target.value)} placeholder="Optional notes" />
         </div>
         <div className="col-12 col-lg-2 d-flex align-items-end"><button className="btn btn-primary w-100" disabled={!canSaveSelection} onClick={saveEqualAllocation}>{savingAllocation ? 'Saving...' : selectedExpenses.length ? 'Save & Calculate' : 'Calculate Actual Income'}</button></div>
       </div>
