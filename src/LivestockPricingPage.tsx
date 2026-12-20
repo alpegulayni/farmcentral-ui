@@ -42,7 +42,9 @@ export default function LivestockPricingPage() {
     { groupId: selectedGroup, targetProfitMargin: margin, includeGeneralExpenses, includeProductionFeed },
     { skip: !selectedGroup || !marginValid, refetchOnMountOrArgChange: true },
   );
-  const rows = data?.items ?? [];
+  const rows = selectedGroup ? (groupQuery.data?.animals ?? []) : (data?.items ?? []);
+  const rowsLoading = selectedGroup ? groupQuery.isLoading || groupQuery.isFetching : isLoading || isFetching;
+  const rowsError = selectedGroup ? groupQuery.error : error;
 
   return <div className="pricing-page">
     <div className="page-heading">
@@ -87,13 +89,13 @@ export default function LivestockPricingPage() {
     </div>
 
     <section className="content-card pricing-table-card">
-      <div className="card-heading"><div><h2>Individual livestock</h2><p>Actual cost breakdown by animal</p></div><span className="pricing-count">{rows.length} animals</span></div>
-      {error && <div className="alert alert-warning m-3">Could not load pricing data. Confirm the backend PR is deployed and try again.</div>}
-      {isLoading && !data ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
-        rows.length === 0 ? <div className="empty-state"><div className="empty-icon"><i className="bi bi-calculator" /></div><strong>No active livestock to evaluate</strong><span>Register livestock and record their purchase, consumption, and expense details.</span></div> :
+      <div className="card-heading"><div><h2>Individual livestock</h2><p>{selectedGroup ? 'Individual cost breakdown for animals in the selected production group, including sold members.' : 'Actual cost breakdown by animal across the farm.'}</p></div><span className="pricing-count">{rows.length} animals</span></div>
+      {rowsError && <div className="alert alert-warning m-3">Could not load {selectedGroup ? 'selected production group' : 'livestock'} pricing data. Refresh calculations and try again.</div>}
+      {rowsLoading && rows.length === 0 ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
+        rows.length === 0 ? <div className="empty-state"><div className="empty-icon"><i className="bi bi-calculator" /></div><strong>{selectedGroup ? 'No livestock found in this production group' : 'No active livestock to evaluate'}</strong><span>{selectedGroup ? 'This group has no members available for pricing.' : 'Register livestock and record their purchase, consumption, and expense details.'}</span></div> :
         <div className="table-responsive"><table className="table pricing-table align-middle mb-0">
           <thead><tr><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">ACQUISITION COST</th><th className="text-end">FEED COST</th><th className="text-end">TOTAL COST</th><th className="text-end">MARKET VALUE</th><th className="text-end">BREAK-EVEN / KG</th><th className="text-end">SUGGESTED / KG</th><th className="text-end">SUGGESTED SELLING AMOUNT</th><th>DETAILS</th></tr></thead>
-          <tbody>{rows.map(animal => <AnimalRows key={animal.livestockId} animal={animal} isFetching={isFetching} expanded={expandedAnimal === animal.livestockId} onToggle={() => setExpandedAnimal(expandedAnimal === animal.livestockId ? null : animal.livestockId)} />)}</tbody>
+          <tbody>{rows.map(animal => <AnimalRows key={animal.livestockId} animal={animal} isFetching={rowsLoading} expanded={expandedAnimal === animal.livestockId} onToggle={() => setExpandedAnimal(expandedAnimal === animal.livestockId ? null : animal.livestockId)} />)}</tbody>
         </table></div>}
     </section>
 
