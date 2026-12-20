@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetAllGeneralLivestockExpenseAllocationsQuery } from './app/services/farmCentralApi';
+import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetAllGeneralLivestockExpenseAllocationsQuery, useGetGeneralLivestockExpensesQuery, useAllocateGeneralLivestockExpenseMutation } from './app/services/farmCentralApi';
 import type { ProductionGroup } from './app/services/farmCentralApi';
 
 const money = (value?: number | null) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value ?? 0);
@@ -10,12 +10,18 @@ export default function LivestockProfitabilityPage() {
   const [groupId, setGroupId] = useState('');
   const [livestockType, setLivestockType] = useState('');
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [selectedSaleKey, setSelectedSaleKey] = useState('');
+  const [selectedExpenseId, setSelectedExpenseId] = useState('');
+  const [allocationMessage, setAllocationMessage] = useState('');
+  const [allocationError, setAllocationError] = useState('');
   const params = useMemo(() => ({ from: from || undefined, to: to || undefined, groupId: groupId || undefined, livestockType: livestockType || undefined }), [from, to, groupId, livestockType]);
   const { data, isLoading, isFetching, isError, refetch } = useGetLivestockProfitabilityQuery(params);
   const { data: groupsData = [] } = useGetProductionGroupsQuery();
   const { data: salesData = [], isLoading: loadingRecentSales, isError: recentSalesError } = useGetLivestockSalesQuery();
   const { data: livestockData } = useGetLivestockQuery({ page: 1, pageSize: 500 });
   const { data: allocationRows = [], isLoading: loadingAllocations, isError: allocationsError } = useGetAllGeneralLivestockExpenseAllocationsQuery();
+  const { data: generalExpenses = [], isLoading: loadingExpenses } = useGetGeneralLivestockExpensesQuery();
+  const [allocateExpense, { isLoading: savingAllocation }] = useAllocateGeneralLivestockExpenseMutation();
   const animalById = useMemo(() => new Map((livestockData?.items ?? []).map(animal => [animal.id, animal])), [livestockData]);
   const recentSales = useMemo(() => {
     const grouped = new Map<string, {
@@ -27,6 +33,7 @@ export default function LivestockProfitabilityPage() {
       group: string;
       animalCount: number;
       totalAmount: number;
+      livestockIds: string[];
     }>();
 
     salesData.filter(sale => !sale.isVoided).forEach(sale => {
@@ -48,10 +55,12 @@ export default function LivestockProfitabilityPage() {
         group: sale.group ? sale.group.groupNumber + ' · ' + sale.group.name : 'No group',
         animalCount: 0,
         totalAmount: 0,
+        livestockIds: [],
       };
 
       current.animalCount += 1;
       current.totalAmount += sale.actualSellingPrice ?? 0;
+      current.livestockIds.push(sale.livestockId);
 
       if (animal?.type && !current.group.includes(animal.type)) {
         current.group = current.group === 'No group'
@@ -68,7 +77,31 @@ export default function LivestockProfitabilityPage() {
   }, [salesData, animalById]);
   const groups: ProductionGroup[] = groupsData.map(x => 'group' in x ? x.group : x);
   const rows = data?.sales ?? [];
+  const selectedSale = recentSales.find(sale => sale.key === selectedSaleKey);
+  const selectedExpense = generalExpenses.find(expense => expense.id === selectedExpenseId);
+  const canAllocate = !!selectedSale && !!selectedExpense && selectedSale.livestockIds.length > 0 && selectedExpense.remainingAmount > 0 && !savingAllocation;
   const toggle = (id: string) => setExpanded(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
+  const saveEqualAllocation = async () => {
+    if (!selectedSale || !selectedExpense) return;
+    setAllocationMessage('');
+    setAllocationError('');
+    const animalIds = [...new Set(selectedSale.livestockIds)];
+    const totalCents = Math.round(selectedExpense.remainingAmount * 100);
+    const baseCents = Math.floor(totalCents / animalIds.length);
+    const allocations = animalIds.map((livestockId, index) => ({
+      livestockId,
+      amount: (index === animalIds.length - 1 ? totalCents - baseCents * (animalIds.length - 1) : baseCents) / 100,
+      notes: `Equal allocation from bulk sale ${selectedSale.referenceNumber || selectedSale.transactionDate}`,
+    }));
+    try {
+      await allocateExpense({ id: selectedExpense.id, body: { allocations } }).unwrap();
+      setAllocationMessage(`Allocated ${money(selectedExpense.remainingAmount)} equally across ${animalIds.length} animals. Expense status has been updated.`);
+      setSelectedSaleKey('');
+      setSelectedExpenseId('');
+    } catch (error: any) {
+      setAllocationError(error?.data || error?.message || 'Could not save the allocation.');
+    }
+  };
   return <div className="profitability-page">
     <div className="page-heading"><div><div className="eyebrow">FINANCIAL PERFORMANCE</div><h1>Livestock profitability</h1><p>Crosscheck livestock sales against acquisition, feed, individual, group, and general expenses.</p></div><button className="btn btn-outline-secondary" onClick={() => refetch()}><i className={`bi bi-arrow-clockwise me-2 ${isFetching ? 'spin' : ''}`} />Refresh</button></div>
     <section className="content-card mb-3">
@@ -98,6 +131,28 @@ export default function LivestockProfitabilityPage() {
           </tr>)}</tbody>
         </table></div>
       }
+    </section>
+    <section className="content-card mb-3">
+      <div className="card-heading"><div><h2>Allocate general expense to a sale</h2><p>Select a bulk sale and an expense. The remaining expense balance is divided equally across the animals in that sale.</p></div></div>
+      {allocationMessage && <div className="alert alert-success mx-3">{allocationMessage}</div>}
+      {allocationError && <div className="alert alert-danger mx-3">{String(allocationError)}</div>}
+      <div className="row g-3 p-3">
+        <div className="col-12 col-lg-5"><label className="form-label">Recent livestock sale</label>
+          <select className="form-select" value={selectedSaleKey} onChange={e => setSelectedSaleKey(e.target.value)}>
+            <option value="">Select a sale transaction</option>
+            {recentSales.map(sale => <option key={sale.key} value={sale.key}>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')} · {sale.animalCount} animals · {sale.partyName || 'No buyer'} · {money(sale.totalAmount)}</option>)}
+          </select>{selectedSale && <small className="text-muted d-block mt-1">{selectedSale.animalCount} animals selected · {selectedSale.group}</small>}
+        </div>
+        <div className="col-12 col-lg-5"><label className="form-label">General livestock expense</label>
+          <select className="form-select" value={selectedExpenseId} onChange={e => setSelectedExpenseId(e.target.value)}>
+            <option value="">Select an expense</option>
+            {generalExpenses.filter(expense => expense.remainingAmount > 0).map(expense => <option key={expense.id} value={expense.id}>{expense.description} · {expense.livestockType} · Remaining {money(expense.remainingAmount)}</option>)}
+          </select>{selectedExpense && <small className="text-muted d-block mt-1">{selectedExpense.status} · {money(selectedExpense.remainingAmount)} remaining · {selectedExpense.livestockType}</small>}
+          {loadingExpenses && <small className="text-muted">Loading expenses...</small>}
+        </div>
+        <div className="col-12 col-lg-2 d-flex align-items-end"><button className="btn btn-primary w-100" disabled={!canAllocate} onClick={saveEqualAllocation}>{savingAllocation ? 'Saving...' : 'Save Allocation'}</button></div>
+      </div>
+      {selectedSale && selectedExpense && <div className="px-3 pb-3 small text-muted">Estimated allocation per animal: {money(Math.floor(selectedExpense.remainingAmount * 100 / selectedSale.animalCount) / 100)}. Any rounding remainder is assigned to the last animal so the full balance is accounted for.</div>}
     </section>
     <section className="content-card mb-3">
       <div className="card-heading"><div><h2>General livestock expense allocations</h2><p>Saved allocations retrieved from the General Livestock Expenses ledger.</p></div><strong>{money(allocationRows.reduce((total, row) => total + row.allocatedAmount, 0))}</strong></div>
