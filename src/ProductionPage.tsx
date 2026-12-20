@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import {
   useAddGroupMemberMutation, useAddBatchMembersMutation, useRemoveBatchMemberMutation, useGetBatchMembersQuery, useRecordFeedConsumptionMutation, useCreateFeedProductMutation,
-  useDeleteProductionBatchMutation, useDeleteProductionGroupMutation, useRemoveGroupMemberMutation,
+  useDeleteProductionBatchMutation, useDeleteProductionGroupMutation, useRemoveGroupMemberMutation, useUpdateProductionBatchMutation,
   useGetGroupMembersQuery, type ProductionGroupMember,
   useCreateFeedPurchaseMutation, useCreateFeedSupplierMutation, useCreateProductionBatchMutation,
   useCreateProductionGroupMutation, useGetFeedConsumptionQuery, useGetFeedProductsQuery,
@@ -24,6 +24,11 @@ export default function ProductionPage() {
   const [message,setMessage] = useState('');
   const [confirmAction,setConfirmAction] = useState<{title:string;message:string;confirmLabel:string;execute:()=>Promise<void>} | null>(null);
   const [confirming,setConfirming] = useState(false);
+  const [editingBatch,setEditingBatch] = useState<ProductionBatch | null>(null);
+  const [editBatchName,setEditBatchName] = useState('');
+  const [editBatchType,setEditBatchType] = useState('');
+  const [editBatchDate,setEditBatchDate] = useState('');
+  const [editBatchNotes,setEditBatchNotes] = useState('');
   const [batchName,setBatchName] = useState('');
   const [livestockType,setLivestockType] = useState('Cattle');
   const [batchDate,setBatchDate] = useState(today());
@@ -94,6 +99,7 @@ export default function ProductionPage() {
   const [addBatchMembers,{isLoading:addBatchMembersLoading}] = useAddBatchMembersMutation();
   const [removeBatchMember] = useRemoveBatchMemberMutation();
   const [deleteBatch] = useDeleteProductionBatchMutation();
+  const [updateBatch,{isLoading:updateBatchLoading}] = useUpdateProductionBatchMutation();
   const [deleteGroup] = useDeleteProductionGroupMutation();
   const [removeGroupMember] = useRemoveGroupMemberMutation();
   const [createProduct,{isLoading:createProductLoading}] = useCreateFeedProductMutation();
@@ -121,6 +127,20 @@ export default function ProductionPage() {
   return <div className="production-page">
     <div className="page-heading"><div><div className="eyebrow">FARM OPERATIONS</div><h1>Production & feed</h1><p>Organize livestock batches, production groups, feed purchases, and daily consumption.</p></div></div>
     {message && <div className="alert alert-info py-2" role="status">{message}</div>}
+    {editingBatch && <div className="modal d-block production-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="edit-stockin-title">
+      <div className="modal-dialog modal-dialog-centered"><form className="modal-content" onSubmit={async e=>{e.preventDefault();const ok=await run(()=>updateBatch({id:editingBatch.id,body:{name:editBatchName.trim(),livestockType:editBatchType,startDate:editBatchDate,notes:editBatchNotes.trim()||null}}).unwrap(),'Stock-in updated.');if(ok)setEditingBatch(null);}}>
+        <div className="modal-header"><div><h5 className="modal-title" id="edit-stockin-title">Edit livestock stock-in</h5><small className="text-secondary">{editingBatch.batchNumber}</small></div><button type="button" className="btn-close btn-close-white" aria-label="Close" onClick={()=>setEditingBatch(null)} disabled={updateBatchLoading}/></div>
+        <div className="modal-body d-grid gap-3">
+          <label>Stock-in name<input className="form-control" required maxLength={120} value={editBatchName} onChange={e=>setEditBatchName(e.target.value)}/></label>
+          <label>Livestock type<select className="form-select" value={editBatchType} onChange={e=>setEditBatchType(e.target.value)}>{['Cattle','Goat','Pig','Poultry','Fish','Sheep','Horse','Other'].map(v=><option key={v}>{v}</option>)}</select></label>
+          <label>Start date<input type="date" className="form-control" required value={editBatchDate} onChange={e=>setEditBatchDate(e.target.value)}/></label>
+          <label>Notes<textarea className="form-control" rows={2} value={editBatchNotes} onChange={e=>setEditBatchNotes(e.target.value)}/></label>
+        </div>
+        <div className="modal-footer"><button type="button" className="btn btn-outline-light" onClick={()=>setEditingBatch(null)} disabled={updateBatchLoading}>Cancel</button><button type="submit" className="btn btn-success" disabled={updateBatchLoading||!editBatchName.trim()||!editBatchDate}>{updateBatchLoading?'Saving…':'Save changes'}</button></div>
+      </form></div>
+    </div>}
+    {editingBatch && <div className="modal-backdrop show production-confirm-backdrop" onClick={()=>!updateBatchLoading&&setEditingBatch(null)}/>}
+
     {confirmAction && <div className="modal d-block production-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="production-confirm-title" aria-describedby="production-confirm-description">
       <div className="modal-dialog modal-dialog-centered">
         <div className="modal-content">
@@ -156,7 +176,10 @@ export default function ProductionPage() {
           <label>Start date<input type="date" className="form-control" required value={batchDate} onChange={e=>setBatchDate(e.target.value)}/></label>
           <button className="btn btn-success" disabled={createBatchLoading}>{createBatchLoading?'Saving…':'Record stock-in'}</button>
         </form>
-      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Livestock Stock-In Register</h2><p>Incoming livestock records and current stock counts.</p></div><label className="production-status-filter">Status<select className="form-select form-select-sm" value={stockInStatusFilter} onChange={e=>setStockInStatusFilter(e.target.value)}><option value="Active">Active</option><option value="All">All statuses</option>{Array.from(new Set((batches.data??[]).map(x=>x.status).filter(x=>x!=='Active'))).sort().map(status=><option key={status} value={status}>{status}</option>)}</select></label></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table production-groups-table"><thead><tr><th>Stock-In</th><th>Livestock</th><th>Start date</th><th>Livestock / Total amount</th><th>Status</th><th>Action</th></tr></thead><tbody>{visibleBatches.map(x=><tr key={x.id}><td><strong>{x.batchNumber}</strong><small>{x.name}</small></td><td>{x.livestockType}</td><td>{x.startDate}</td><td><strong>{(x.totalLivestock ?? x.memberCount ?? 0).toLocaleString('en-PH')}</strong><small>{money(x.totalPurchaseAmount ?? 0)}</small></td><td><span className="production-status">{x.status}</span></td><td><button type="button" className="btn btn-sm btn-outline-danger production-icon-action" title="Archive stock-in" aria-label={`Archive stock-in ${x.batchNumber}`} onClick={()=>askToConfirm('Archive stock-in',`Archive stock-in ${x.batchNumber}? Its active livestock entries will be closed, while historical records are preserved.`,'Archive batch',async()=>{await run(()=>deleteBatch(x.id).unwrap(),'Stock-in archived.');})}><i className="bi bi-trash3" aria-hidden="true"/></button></td></tr>)}{!visibleBatches.length&&<tr><td colSpan={6} className="text-center text-secondary py-4">No stock-ins found for this status.</td></tr>}</tbody></table></div></section></div>
+      </section></div><div className="col-12 col-xl-7"><section className="content-card production-form-card mt-3"><div className="card-heading"><div><h2>Livestock Stock-In Register</h2><p>Incoming livestock records and current stock counts.</p></div><label className="production-status-filter">Status<select className="form-select form-select-sm" value={stockInStatusFilter} onChange={e=>setStockInStatusFilter(e.target.value)}><option value="Active">Active</option><option value="All">All statuses</option>{Array.from(new Set((batches.data??[]).map(x=>x.status).filter(x=>x!=='Active'))).sort().map(status=><option key={status} value={status}>{status}</option>)}</select></label></div><div className="table-responsive"><table className="table table-dark table-hover align-middle production-table production-groups-table"><thead><tr><th>Stock-In</th><th>Livestock</th><th>Start date</th><th>Livestock / Total amount</th><th>Status</th><th>Action</th></tr></thead><tbody>{visibleBatches.map(x=><tr key={x.id}><td><strong>{x.batchNumber}</strong><small>{x.name}</small></td><td>{x.livestockType}</td><td>{x.startDate}</td><td><strong>{(x.totalLivestock ?? x.memberCount ?? 0).toLocaleString('en-PH')}</strong><small>{money(x.totalPurchaseAmount ?? 0)}</small></td><td><span className="production-status">{x.status}</span></td><td><div className="d-flex align-items-center gap-2">
+              <button type="button" className="btn btn-sm production-icon-action production-edit-action" title="Edit stock-in" aria-label={`Edit stock-in ${x.batchNumber}`} onClick={()=>{setEditingBatch(x);setEditBatchName(x.name);setEditBatchType(x.livestockType);setEditBatchDate(x.startDate.slice(0,10));setEditBatchNotes(x.notes??'');}}><i className="bi bi-pencil-square" aria-hidden="true"/></button>
+              <button type="button" className="btn btn-sm btn-outline-danger production-icon-action" title="Archive stock-in" aria-label={`Archive stock-in ${x.batchNumber}`} onClick={()=>askToConfirm('Archive stock-in',`Archive stock-in ${x.batchNumber}? Its active livestock entries will be closed, while historical records are preserved.`,'Archive batch',async()=>{await run(()=>deleteBatch(x.id).unwrap(),'Stock-in archived.');})}><i className="bi bi-trash3" aria-hidden="true"/></button>
+            </div></td></tr>)}{!visibleBatches.length&&<tr><td colSpan={6} className="text-center text-secondary py-4">No stock-ins found for this status.</td></tr>}</tbody></table></div></section></div>
         <div className="col-12">
           <section className="content-card production-form-card">
             <div className="card-heading"><div><h2>Add livestock to this stock-in</h2><p>Select a stock-in and choose the existing active livestock records to receive into it.</p></div></div>
