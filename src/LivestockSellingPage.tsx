@@ -11,7 +11,7 @@ export default function LivestockSellingPage() {
   const { data: livestockData, isLoading: loadingLivestock, refetch } = useGetLivestockQuery({ page: 1, pageSize: 500 });
   const { data: pricingSettings, isLoading: loadingSettings } = useGetFarmLivestockPricingSettingsQuery();
   const pricingMargin = pricingSettings?.targetProfitMargin ?? undefined;
-  const { data: pricingData, isLoading: loadingPricing, isError: pricingError, refetch: refetchPricing } = useGetLivestockPricingQuery(pricingMargin);
+  const { data: pricingData, isLoading: loadingPricing, isError: pricingError, refetch: refetchPricing } = useGetLivestockPricingQuery({ targetProfitMargin: pricingMargin, includeGeneralExpenses: false, includeProductionFeed: true });
   const [salesGroupId, setSalesGroupId] = useState('');
   const [salesSort, setSalesSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'createdAt', direction: 'desc' });
   const [selectionGroupId, setSelectionGroupId] = useState('');
