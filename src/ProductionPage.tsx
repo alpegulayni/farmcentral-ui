@@ -7,7 +7,7 @@ import {
   useCreateProductionGroupMutation, useGetFeedConsumptionQuery, useGetFeedProductsQuery,
   useGetFeedPurchasesQuery, useGetFeedStockQuery, useGetFeedSuppliersQuery, useRemoveFeedPurchaseMutation,
   useGetLivestockQuery, useGetProductionBatchesQuery, useGetProductionGroupsQuery,
-  type ProductionPurpose, type ProductionBatch
+  type ProductionPurpose, type ProductionBatch, type FeedPurchase, type FeedConsumption
 } from './app/services/farmCentralApi';
 
 type Tab = 'groups'|'inventory'|'purchases'|'consumption';
@@ -109,13 +109,17 @@ export default function ProductionPage() {
   const [createConsumption,{isLoading:createConsumptionLoading}] = useRecordFeedConsumptionMutation();
 
   const selectedPurchase = useMemo(()=>purchases.data?.find(x=>x.id===consumePurchase),[purchases.data,consumePurchase]);
-  const purchaseById = useMemo(() => new Map<string, any>((purchases.data ?? []).map((x): [string, any] => [x.id, x])), [purchases.data]);
-  const consumptionCost = (record: any) => {
+  const purchaseById = useMemo(() => new Map<string, FeedPurchase>(
+    (purchases.data ?? []).map((purchase): [string, FeedPurchase] => [purchase.id, purchase])
+  ), [purchases.data]);
+  const consumptionCost = (record: FeedConsumption): number => {
     const lot = purchaseById.get(record.feedPurchaseId);
-    if (!lot || !lot.quantityPurchasedKg) return 0;
-    return Number(record.quantityKg || 0) * Number(lot.totalCost || 0) / Number(lot.quantityPurchasedKg);
+    if (!lot || lot.quantityPurchasedKg <= 0) return 0;
+    return record.quantityKg * lot.totalCost / lot.quantityPurchasedKg;
   };
-  const totalConsumptionCost = (consumption.data ?? []).reduce((sum, record) => sum + consumptionCost(record), 0);
+  const totalConsumptionCost = (consumption.data ?? []).reduce(
+    (sum, record) => sum + consumptionCost(record as FeedConsumption), 0
+  );
   const purchaseTotal = Math.max(0,Number(packageCount||0)*Number(price||0)+Number(delivery||0));
   const run = async (action:()=>Promise<unknown>,success:string): Promise<boolean> => {
     setMessage('');
