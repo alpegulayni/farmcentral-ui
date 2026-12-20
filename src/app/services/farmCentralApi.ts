@@ -336,12 +336,12 @@ export const farmCentralApi = createApi({
       query: body => ({ url: '/api/v1/livestock-sales', method: 'POST', body }),
       invalidatesTags: ['Livestock'],
     }),
-    getLivestockPricing: builder.query<PricingAnimalsResponse, number | undefined>({
-      query: targetProfitMargin => ({ url: '/api/v1/livestock-pricing/animals', params: targetProfitMargin === undefined ? undefined : { targetProfitMargin } }),
+    getLivestockPricing: builder.query<PricingAnimalsResponse, { targetProfitMargin?: number; includeGeneralExpenses: boolean; includeProductionFeed: boolean }>({
+      query: params => ({ url: '/api/v1/livestock-pricing/animals', params }),
       providesTags: ['Livestock', 'Feed', 'Production'],
     }),
-    getProductionGroupPricing: builder.query<ProductionGroupPricing, { groupId: string; targetProfitMargin?: number }>({
-      query: ({ groupId, targetProfitMargin }) => ({ url: `/api/v1/livestock-pricing/groups/${groupId}`, params: targetProfitMargin === undefined ? undefined : { targetProfitMargin } }),
+    getProductionGroupPricing: builder.query<ProductionGroupPricing, { groupId: string; targetProfitMargin?: number; includeGeneralExpenses: boolean; includeProductionFeed: boolean }>({
+      query: ({ groupId, ...params }) => ({ url: `/api/v1/livestock-pricing/groups/${groupId}`, params }),
       providesTags: ['Production', 'Feed', 'Livestock', 'FarmSettings'],
     }),
 
