@@ -56,7 +56,7 @@ export default function LivestockPricingPage() {
     <section className="content-card pricing-controls">
       <div className="pricing-margin-control">
         <label htmlFor="target-margin">Target profit margin (%)</label>
-        <input id="target-margin" className="form-control" type="number" min="0" max="99" step="1" inputMode="numeric"
+        <input id="target-margin" type="number" min="0" max="99" step="1" inputMode="numeric"
           placeholder="Enter your margin" value={marginInput} disabled={!selectedGroup || groupQuery.isLoading || isSavingMargin} readOnly={isGroupMarginReadOnly && selectedGroupHasSoldLivestock} aria-readonly={isGroupMarginReadOnly && selectedGroupHasSoldLivestock} className={`form-control${isGroupMarginReadOnly && selectedGroupHasSoldLivestock ? ' pricing-margin-readonly' : ''}`} style={isGroupMarginReadOnly && selectedGroupHasSoldLivestock ? { backgroundColor: '#26364a', color: '#f8fafc', borderColor: '#52657b', opacity: 1, cursor: 'default', fontWeight: 600 } : undefined} onChange={e => setMarginInput(e.target.value)} onBlur={() => {
             if (isGroupMarginReadOnly) return;
             const value = marginInput.trim() === '' ? null : Number(marginInput);
