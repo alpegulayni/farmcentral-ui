@@ -98,8 +98,15 @@ export default function LivestockProfitabilityPage() {
       setAllocationMessage(`Allocated ${money(selectedExpense.remainingAmount)} equally across ${animalIds.length} animals. Expense status has been updated.`);
       setSelectedSaleKey('');
       setSelectedExpenseId('');
-    } catch (error: any) {
-      setAllocationError(error?.data || error?.message || 'Could not save the allocation.');
+    } catch (error: unknown) {
+      const message = typeof error === 'object' && error !== null
+        ? ('data' in error
+          ? String((error as { data: unknown }).data)
+          : 'message' in error
+            ? String((error as { message: unknown }).message)
+            : 'Could not save the allocation.')
+        : 'Could not save the allocation.';
+      setAllocationError(message);
     }
   };
   return <div className="profitability-page">
