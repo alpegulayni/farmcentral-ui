@@ -162,7 +162,7 @@ export interface PricingCostLine {
   quantityKg?: number | null; unitCostPerKg?: number | null; amount: number;
 }
 export interface AnimalPricingResult {
-  livestockId: string; tagNumber: string; name: string; type: string; breed?: string | null;
+  livestockId: string; tagNumber: string; name: string; type: string; breed?: string | null; status: string;
   currentWeightKg?: number | null; productionDays?: number | null; totalRaisingCost: number; acquisitionCost: number;
   feedCost: number; otherExpenses: number; breakEvenPricePerKg?: number | null;
   targetProfitMargin?: number | null; suggestedPricePerKg?: number | null;
