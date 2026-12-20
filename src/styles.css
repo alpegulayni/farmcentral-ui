@@ -822,3 +822,38 @@
   to { opacity: 1; transform: translateY(0); }
 }
 @media (max-width: 575.98px) { .profitability-page .profitability-picker-menu { max-height: 250px !important; } }
+
+.profitability-calculation-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #36516a;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1b3046, #17283c);
+}
+.profitability-calculation-summary > div {
+  min-width: 0;
+  padding: 5px 8px;
+  border-right: 1px solid #344a60;
+}
+.profitability-calculation-summary > div:last-child { border-right: 0; }
+.profitability-calculation-summary small,
+.profitability-calculation-summary strong { display: block; }
+.profitability-calculation-summary small {
+  margin-bottom: 5px;
+  color: #9aabc0;
+  font-size: 10px;
+  font-weight: 600;
+}
+.profitability-calculation-summary strong {
+  color: #edf4fb;
+  font: 700 16px Manrope, sans-serif;
+  overflow-wrap: anywhere;
+}
+.profitability-calculation-summary .profit strong { color: #75dcae; }
+@media(max-width:767.98px) {
+  .profitability-calculation-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .profitability-calculation-summary > div { border-right: 0; border-bottom: 1px solid #344a60; }
+  .profitability-calculation-summary > div:last-child { grid-column: 1 / -1; border-bottom: 0; }
+}
