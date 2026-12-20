@@ -150,11 +150,11 @@ export default function LivestockProfitabilityPage() {
         <div className="col-12 col-lg-5">
           <label className="form-label d-block">Recent livestock sales</label>
           <div className="dropdown position-relative">
-            <button type="button" className="form-select profitability-picker-trigger text-start d-flex justify-content-between align-items-center" onClick={() => setSalesDropdownOpen(open => !open)}><span>{selectedSales.length ? selectedSales.length + ' sale(s) selected' : 'Select sales'}</span><span className="text-muted">▾</span></button>
-            {salesDropdownOpen && <div className="dropdown-menu profitability-picker-menu show w-100 p-2 shadow" style={{ maxHeight: 280, overflowY: 'auto' }}>
+            <button type="button" className="form-select text-start d-flex justify-content-between align-items-center" onClick={() => setSalesDropdownOpen(open => !open)}><span>{selectedSales.length ? selectedSales.length + ' sale(s) selected' : 'Select sales'}</span><span className="text-muted">▾</span></button>
+            {salesDropdownOpen && <div className="dropdown-menu show w-100 p-2 shadow" style={{ maxHeight: 280, overflowY: 'auto' }}>
               {recentSales.length === 0 ? <small className="text-muted">No recent sales available.</small> : recentSales.map(sale => (
-                <label key={sale.key} className="dropdown-item-text profitability-picker-option d-flex align-items-start gap-2 py-2 border-bottom" style={{ cursor: 'pointer', whiteSpace: 'normal' }}>
-                  <input className="form-check-input profitability-picker-checkbox mt-1" type="checkbox" checked={selectedSaleKeys.includes(sale.key)} onChange={() => setSelectedSaleKeys(current => current.includes(sale.key) ? current.filter(key => key !== sale.key) : [...current, sale.key])} />
+                <label key={sale.key} className="dropdown-item-text d-flex align-items-start gap-2 py-2 border-bottom" style={{ cursor: 'pointer', whiteSpace: 'normal' }}>
+                  <input className="form-check-input mt-1" type="checkbox" checked={selectedSaleKeys.includes(sale.key)} onChange={() => setSelectedSaleKeys(current => current.includes(sale.key) ? current.filter(key => key !== sale.key) : [...current, sale.key])} />
                   <span><strong>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')} · {sale.animalCount} animals</strong><small className="d-block text-muted">{sale.partyName || 'No buyer'} · {money(sale.totalAmount)}</small><small className="d-block text-muted">{sale.group}</small></span>
                 </label>
               ))}
