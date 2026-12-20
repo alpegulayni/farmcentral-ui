@@ -192,6 +192,12 @@ export default function LivestockProfitabilityPage() {
             </div>}
           </div>
           {selectedSales.length > 0 && <small className="text-muted d-block mt-1">{selectedSales.length} sales · {selectedAnimalIds.length} unique animals selected.</small>}
+          {selectedSales.length > 0 && <div className="profitability-selected-list" aria-label="Selected sales">
+            {selectedSales.map(sale => <div className="profitability-selected-chip" key={sale.key}>
+              <span><strong>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')}</strong><small>{sale.animalCount} animals · {money(sale.totalAmount)}</small></span>
+              <button type="button" aria-label="Remove selected sale" title="Remove sale" onClick={() => { setSelectedSaleKeys(current => current.filter(key => key !== sale.key)); setCalculationSummary(null); }}><i className="bi bi-x-lg" /></button>
+            </div>)}
+          </div>}
         </div>
         <div className="col-12 col-lg-5">
           <label className="form-label d-block">General livestock expenses</label>
@@ -207,6 +213,12 @@ export default function LivestockProfitabilityPage() {
             </div>}
           </div>
           {selectedExpenses.length > 0 && <small className="text-muted d-block mt-1">{selectedExpenses.length} expenses · Combined remaining {money(selectedExpenses.reduce((sum, expense) => sum + expense.remainingAmount, 0))}.</small>}
+          {selectedExpenses.length > 0 && <div className="profitability-selected-list" aria-label="Selected general expenses">
+            {selectedExpenses.map(expense => <div className="profitability-selected-chip" key={expense.id}>
+              <span><strong>{expense.description}</strong><small>{expense.livestockType} · {money(expense.remainingAmount)} remaining</small></span>
+              <button type="button" aria-label="Remove selected expense" title="Remove expense" onClick={() => setSelectedExpenseIds(current => current.filter(id => id !== expense.id))}><i className="bi bi-x-lg" /></button>
+            </div>)}
+          </div>}
           {loadingExpenses && <small className="text-muted">Loading expenses...</small>}
         </div>
         <div className="col-12 col-lg-2 d-flex align-items-end"><button className="btn btn-primary w-100" disabled={!canSaveSelection} onClick={saveEqualAllocation}>{savingAllocation ? 'Saving...' : selectedExpenses.length ? 'Save & Calculate' : 'Calculate Actual Income'}</button></div>
