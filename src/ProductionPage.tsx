@@ -119,9 +119,6 @@ export default function ProductionPage() {
     if (!lot || lot.quantityPurchasedKg <= 0) return 0;
     return record.quantityKg * lot.totalCost / lot.quantityPurchasedKg;
   };
-  const totalConsumptionCost = (consumption.data ?? []).reduce(
-    (sum, record) => sum + consumptionCost(record as FeedConsumption), 0
-  );
   const filteredPurchases = useMemo(() => (purchases.data ?? []).filter(purchase =>
     purchaseHistoryGroupFilter === 'All' || (purchase.productionGroupId ?? '') === purchaseHistoryGroupFilter
   ), [purchases.data, purchaseHistoryGroupFilter]);
