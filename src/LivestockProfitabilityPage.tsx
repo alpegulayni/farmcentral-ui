@@ -277,7 +277,31 @@ export default function LivestockProfitabilityPage() {
         <div className="col-12 col-lg-2 d-flex align-items-end"><button className="btn btn-primary w-100" disabled={!canSaveSelection} onClick={saveEqualAllocation}>{savingAllocation ? 'Saving...' : selectedExpenses.length ? 'Save & Calculate' : 'Calculate Actual Income'}</button></div>
       </div>
       {selectedSales.length > 0 && selectedExpenses.length > 0 && <div className="px-3 pb-3 small text-muted">Each selected expense balance is divided equally across the {selectedAnimalIds.length} unique animals in the selected sales. Any rounding remainder is assigned to the final animal for each expense.</div>}
+      {calculationSummary && <div className="mx-3 mb-3 p-3 rounded border">
+        <h3 className="h6 mb-2">Save this calculation</h3>
+        <div className="row g-2">
+          <div className="col-12 col-lg-4"><label className="form-label">Calculation name *</label><input className="form-control" maxLength={120} value={calculationName} onChange={e => setCalculationName(e.target.value)} placeholder="e.g. December 2026 Cattle Sales" /></div>
+          <div className="col-12 col-lg-6"><label className="form-label">Description</label><input className="form-control" maxLength={500} value={calculationDescription} onChange={e => setCalculationDescription(e.target.value)} placeholder="Optional notes about this calculation" /></div>
+          <div className="col-12 col-lg-2 d-flex align-items-end"><button type="button" className="btn btn-success w-100" disabled={!calculationName.trim() || savingCalculation} onClick={saveCalculationHistory}>{savingCalculation ? "Saving..." : "Save calculation"}</button></div>
+        </div>
+      </div>}
       {calculationSummary && <div className="profitability-calculation-summary mx-3 mb-3"><div><small>Selected sales</small><strong>{calculationSummary.sales}</strong></div><div><small>Animals included</small><strong>{calculationSummary.animals}</strong></div><div><small>Sales revenue</small><strong>{money(calculationSummary.revenue)}</strong></div><div><small>Recorded costs</small><strong>{money(calculationSummary.costs)}</strong></div><div className="profit"><small>Actual income</small><strong>{money(calculationSummary.profit)}</strong></div></div>}
+    </section>
+    <section className="content-card mb-3">
+      <div className="card-heading"><div><h2>Actual income calculation history</h2><p>Saved calculation snapshots. Deleting an entry does not delete its original livestock sales or expenses.</p></div><button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => refetchCalculationHistory()}><i className="bi bi-arrow-clockwise me-1" />Refresh</button></div>
+      {historyMessage && <div className="alert alert-success mx-3">{historyMessage}</div>}
+      {historyError && <div className="alert alert-danger mx-3">{historyError}</div>}
+      {loadingCalculationHistory ? <div className="empty-state">Loading calculation history...</div> : calculationHistory.length === 0 ? <div className="empty-state"><strong>No saved calculations yet</strong><span>Calculate actual income and save it to build your history.</span></div> :
+        <div className="table-responsive"><table className="table livestock-table align-middle mb-0">
+          <thead><tr><th>CALCULATION</th><th>DATE SAVED</th><th className="text-end">SALES</th><th className="text-end">ANIMALS</th><th className="text-end">REVENUE</th><th className="text-end">COSTS</th><th className="text-end">NET INCOME</th><th>ACTIONS</th></tr></thead>
+          <tbody>{calculationHistory.map(item => <tr key={item.id}>
+            <td><strong>{item.name}</strong>{item.description && <small className="d-block text-muted">{item.description}</small>}</td>
+            <td>{new Date(item.calculatedAt).toLocaleString("en-PH")}</td><td className="text-end">{item.salesCount}</td><td className="text-end">{item.animalCount}</td>
+            <td className="text-end">{money(item.revenue)}</td><td className="text-end">{money(item.costs)}</td><td className="text-end fw-semibold">{money(item.netIncome)}</td>
+            <td><button type="button" className="btn btn-sm btn-outline-danger" disabled={deletingCalculation} onClick={() => removeCalculationHistory(item.id, item.name)}>Delete</button></td>
+          </tr>)}</tbody>
+        </table></div>
+      }
     </section>
     <section className="content-card mb-3">
       <div className="card-heading"><div><h2>General livestock expense allocations</h2><p>Saved allocations retrieved from the General Livestock Expenses ledger.</p></div><strong>{money(allocationRows.reduce((total, row) => total + row.allocatedAmount, 0))}</strong></div>
