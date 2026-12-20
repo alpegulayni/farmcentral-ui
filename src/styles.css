@@ -1108,3 +1108,104 @@
   .pricing-cost-options { grid-template-columns:1fr; }
   .pricing-cost-option { min-height:unset; }
 }
+
+/* Production & feed data tables — consistent dark dashboard table treatment. */
+.production-page .production-data-table {
+  width: 100%;
+  min-width: 680px;
+  margin: 0;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  --bs-table-bg: transparent;
+  --bs-table-color: #dce6f1;
+  --bs-table-border-color: rgba(125,146,172,.2);
+  --bs-table-hover-bg: #22364d;
+  --bs-table-hover-color: #edf4fb;
+}
+.production-page .production-data-table thead th {
+  padding: 13px 14px !important;
+  background: #17263a !important;
+  color: #a9bad0 !important;
+  border-bottom: 1px solid #34485f !important;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.production-page .production-data-table tbody td {
+  padding: 14px !important;
+  background: #1a293c !important;
+  color: #dce6f1 !important;
+  border-bottom: 1px solid rgba(125,146,172,.18) !important;
+  vertical-align: middle;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.production-page .production-data-table tbody tr:hover td {
+  background: #22364d !important;
+}
+.production-page .production-data-table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+.production-page .production-data-table tbody td strong {
+  display: block;
+  color: #edf4fb;
+  font-size: 12px;
+  font-weight: 700;
+}
+.production-page .production-data-table tbody td small {
+  display: block;
+  margin-top: 4px;
+  color: #91a4ba;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.production-page .production-data-table .text-end {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.production-page .production-data-table .production-table-empty {
+  padding: 28px 14px !important;
+  color: #91a2b8 !important;
+  text-align: center;
+}
+.production-page .production-inventory-table th:nth-child(1) { width: 42%; }
+.production-page .production-inventory-table th:nth-child(2) { width: 25%; }
+.production-page .production-inventory-table th:nth-child(3) { width: 33%; text-align: right; }
+.production-page .production-purchase-table th:nth-child(1) { width: 34%; }
+.production-page .production-purchase-table th:nth-child(2) { width: 17%; }
+.production-page .production-purchase-table th:nth-child(3) { width: 18%; text-align: right; }
+.production-page .production-purchase-table th:nth-child(4) { width: 19%; text-align: right; }
+.production-page .production-purchase-table th:nth-child(5) { width: 12%; text-align: center; }
+.production-page .production-purchase-table tbody td:last-child { text-align: center; }
+.production-page .production-purchase-table tbody td:last-child .btn { min-width: 72px; }
+.production-page .production-consumption-table th:nth-child(1) { width: 15%; }
+.production-page .production-consumption-table th:nth-child(2) { width: 19%; }
+.production-page .production-consumption-table th:nth-child(3) { width: 27%; }
+.production-page .production-consumption-table th:nth-child(4) { width: 18%; text-align: right; }
+.production-page .production-consumption-table th:nth-child(5) { width: 21%; text-align: right; }
+.production-page .production-consumption-table tbody td:nth-child(4),
+.production-page .production-consumption-table tbody td:nth-child(5) { text-align: right; }
+.production-page .production-purchase-table tbody td:nth-child(2),
+.production-page .production-consumption-table tbody td:first-child { white-space: nowrap; }
+.production-page .production-purchase-table .btn-outline-danger {
+  border-color: #9b4655;
+  color: #f09aa7;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+}
+.production-page .production-purchase-table .btn-outline-danger:hover {
+  background: #482b34;
+  border-color: #c66a79;
+  color: #ffd7dd;
+}
+@media (max-width: 767.98px) {
+  .production-page .production-data-table { min-width: 640px; }
+  .production-page .production-data-table thead th,
+  .production-page .production-data-table tbody td { padding: 11px 10px !important; }
+}
