@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetAllGeneralLivestockExpenseAllocationsQuery, useGetGeneralLivestockExpensesQuery, useAllocateGeneralLivestockExpenseMutation } from './app/services/farmCentralApi';
+import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetAllGeneralLivestockExpenseAllocationsQuery, useGetGeneralLivestockExpensesQuery, useAllocateGeneralLivestockExpenseMutation, useRemoveGeneralLivestockExpenseAllocationMutation, useRemoveAllGeneralLivestockExpenseAllocationsMutation } from './app/services/farmCentralApi';
 import type { ProductionGroup } from './app/services/farmCentralApi';
 
 const money = (value?: number | null) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value ?? 0);
@@ -16,6 +16,8 @@ export default function LivestockProfitabilityPage() {
   const [expensesDropdownOpen, setExpensesDropdownOpen] = useState(false);
   const [allocationMessage, setAllocationMessage] = useState('');
   const [allocationError, setAllocationError] = useState('');
+  const [allocationActionMessage, setAllocationActionMessage] = useState('');
+  const [allocationActionError, setAllocationActionError] = useState('');
   const [calculationSummary, setCalculationSummary] = useState<{ sales: number; animals: number; revenue: number; costs: number; profit: number } | null>(null);
   const salesDropdownRef = useRef<HTMLDivElement>(null);
   const expensesDropdownRef = useRef<HTMLDivElement>(null);
@@ -27,6 +29,8 @@ export default function LivestockProfitabilityPage() {
   const { data: allocationRows = [], isLoading: loadingAllocations, isError: allocationsError } = useGetAllGeneralLivestockExpenseAllocationsQuery();
   const { data: generalExpenses = [], isLoading: loadingExpenses } = useGetGeneralLivestockExpensesQuery();
   const [allocateExpense, { isLoading: savingAllocation }] = useAllocateGeneralLivestockExpenseMutation();
+  const [removeAllocation, { isLoading: removingAllocation }] = useRemoveGeneralLivestockExpenseAllocationMutation();
+  const [removeAllAllocations, { isLoading: removingAllAllocations }] = useRemoveAllGeneralLivestockExpenseAllocationsMutation();
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
@@ -99,9 +103,31 @@ export default function LivestockProfitabilityPage() {
   const selectedExpenses = generalExpenses.filter(expense => selectedExpenseIds.includes(expense.id));
   const selectedAnimalIds = [...new Set(selectedSales.flatMap(sale => sale.livestockIds))];
   const selectedAnimalTypes = [...new Set(selectedAnimalIds.map(id => animalById.get(id)?.type).filter((type): type is NonNullable<typeof type> => type !== undefined))];
-  const compatibleExpenses = generalExpenses.filter(expense => expense.remainingAmount > 0 && (selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType)));
+  const compatibleExpenses = generalExpenses.filter(expense => selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType));
   const canSaveSelection = selectedSales.length > 0 && selectedAnimalIds.length > 0 && (selectedExpenses.length === 0 || selectedExpenses.every(expense => expense.remainingAmount > 0 && (selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType)))) && !savingAllocation;
   const toggle = (id: string) => setExpanded(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
+  const undoAllocation = async (expenseId: string, allocationId: string) => {
+    if (!window.confirm('Remove this allocation and return its amount to the expense balance?')) return;
+    setAllocationActionMessage('');
+    setAllocationActionError('');
+    try {
+      const result = await removeAllocation({ expenseId, allocationId }).unwrap();
+      setAllocationActionMessage('Allocation removed. ' + money(result.remainingAmount) + ' is now available for allocation again.');
+    } catch {
+      setAllocationActionError('Could not remove this allocation. Refresh the page and try again.');
+    }
+  };
+  const undoAllAllocations = async (expenseId: string, description: string) => {
+    if (!window.confirm('Undo every allocation for "' + description + '"? The original expense will remain.')) return;
+    setAllocationActionMessage('');
+    setAllocationActionError('');
+    try {
+      const result = await removeAllAllocations(expenseId).unwrap();
+      setAllocationActionMessage(result.removedCount + ' allocation(s) removed. ' + money(result.remainingAmount) + ' is available again.');
+    } catch {
+      setAllocationActionError('Could not undo all allocations for this expense. Refresh the page and try again.');
+    }
+  };
   const saveEqualAllocation = async () => {
     if (!canSaveSelection) return;
     setAllocationMessage('');
@@ -177,6 +203,8 @@ export default function LivestockProfitabilityPage() {
       <div className="card-heading"><div><h2>Calculate actual income</h2><p>Select one or more bulk sales to calculate their actual income after recorded costs. General expenses are optional; select them only when you want to allocate them across the selected animals.</p></div></div>
       {allocationMessage && <div className="alert alert-success mx-3">{allocationMessage}</div>}
       {allocationError && <div className="alert alert-danger mx-3">{String(allocationError)}</div>}
+      {allocationActionMessage && <div className="alert alert-success mx-3">{allocationActionMessage}</div>}
+      {allocationActionError && <div className="alert alert-danger mx-3">{allocationActionError}</div>}
       <div className="row g-3 p-3">
         <div className="col-12 col-lg-5">
           <label className="form-label d-block">Recent livestock sales</label>
@@ -204,10 +232,10 @@ export default function LivestockProfitabilityPage() {
           <div className="dropdown position-relative" ref={expensesDropdownRef} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setExpensesDropdownOpen(false); }}>
             <button type="button" className="form-select text-start d-flex justify-content-between align-items-center" onClick={() => setExpensesDropdownOpen(open => !open)}><span>{selectedExpenses.length ? selectedExpenses.length + ' expense(s) selected' : 'Select expenses'}</span><span className="text-muted">▾</span></button>
             {expensesDropdownOpen && <div className="dropdown-menu profitability-picker-menu show w-100 p-2 shadow" style={{ maxHeight: 280, overflowY: 'auto' }}>
-              {compatibleExpenses.length === 0 ? <small className="text-muted">No compatible expenses with a remaining balance.</small> : compatibleExpenses.map(expense => (
+              {compatibleExpenses.length === 0 ? <small className="text-muted">No compatible general livestock expenses.</small> : compatibleExpenses.map(expense => (
                 <label key={expense.id} className="dropdown-item-text profitability-picker-option d-flex align-items-start gap-2 py-2 border-bottom" style={{ cursor: 'pointer', whiteSpace: 'normal' }}>
-                  <input className="form-check-input profitability-picker-checkbox mt-1" type="checkbox" checked={selectedExpenseIds.includes(expense.id)} onChange={() => setSelectedExpenseIds(current => current.includes(expense.id) ? current.filter(id => id !== expense.id) : [...current, expense.id])} />
-                  <span><strong>{expense.description}</strong><small className="d-block text-muted">{expense.livestockType} · Remaining {money(expense.remainingAmount)}</small><small className="d-block text-muted">{expense.status}</small></span>
+                  <input className="form-check-input profitability-picker-checkbox mt-1" type="checkbox" disabled={expense.remainingAmount <= 0} checked={selectedExpenseIds.includes(expense.id)} onChange={() => setSelectedExpenseIds(current => current.includes(expense.id) ? current.filter(id => id !== expense.id) : [...current, expense.id])} />
+                  <span><strong>{expense.description}</strong><small className="d-block text-muted">{expense.livestockType} · {money(expense.remainingAmount)} remaining of {money(expense.amount)}</small><small className="d-block text-muted">{expense.status === 'FullyAllocated' ? 'Fully allocated · Undo an allocation below to make it available again' : expense.status}</small></span>
                 </label>
               ))}
             </div>}
@@ -231,12 +259,12 @@ export default function LivestockProfitabilityPage() {
       {allocationsError && <div className="alert alert-warning">Could not load saved allocations. Check the general livestock expenses API and retry.</div>}
       {loadingAllocations ? <div className="empty-state">Loading saved allocations...</div> : allocationRows.length === 0 ? <div className="empty-state"><strong>No expense allocations recorded</strong><span>Allocations saved in General Livestock Expenses will appear here.</span></div> :
         <div className="table-responsive"><table className="table livestock-table align-middle mb-0">
-          <thead><tr><th>ALLOCATED DATE</th><th>EXPENSE DATE</th><th>ANIMAL</th><th>TYPE</th><th>EXPENSE</th><th>CATEGORY</th><th className="text-end">ALLOCATED</th><th>METHOD / NOTES</th></tr></thead>
+          <thead><tr><th>ALLOCATED DATE</th><th>EXPENSE DATE</th><th>ANIMAL</th><th>TYPE</th><th>EXPENSE</th><th>CATEGORY</th><th className="text-end">ALLOCATED</th><th>METHOD / NOTES</th><th>ACTIONS</th></tr></thead>
           <tbody>{allocationRows.map(allocation => <tr key={allocation.id}>
             <td>{new Date(allocation.allocatedAt).toLocaleDateString('en-PH')}</td><td>{new Date(allocation.expenseDate + 'T00:00:00').toLocaleDateString('en-PH')}</td>
             <td><strong>{allocation.livestockName}</strong><small className="d-block text-muted">{allocation.tagNumber}</small></td><td>{allocation.livestockType}</td>
             <td><strong>{allocation.description}</strong><small className="d-block text-muted">{money(allocation.expenseAmount)} original</small></td><td>{allocation.category}</td>
-            <td className="text-end fw-semibold">{money(allocation.allocatedAmount)}</td><td>{allocation.allocationMethod}{allocation.notes ? <small className="d-block text-muted">{allocation.notes}</small> : null}</td>
+            <td className="text-end fw-semibold">{money(allocation.allocatedAmount)}</td><td>{allocation.allocationMethod}{allocation.notes ? <small className="d-block text-muted">{allocation.notes}</small> : null}</td><td><div className="d-flex flex-column gap-1"><button type="button" className="btn btn-sm btn-outline-danger" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllocation(allocation.generalLivestockExpenseId, allocation.id)}>Undo this</button>{allocationRows.findIndex(row => row.generalLivestockExpenseId === allocation.generalLivestockExpenseId) === allocationRows.findIndex(row => row.id === allocation.id) && <button type="button" className="btn btn-sm btn-outline-warning" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllAllocations(allocation.generalLivestockExpenseId, allocation.description)}>Undo all for expense</button>}</div></td>
           </tr>)}</tbody>
         </table></div>
       }
