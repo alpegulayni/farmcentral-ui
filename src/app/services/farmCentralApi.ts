@@ -193,7 +193,7 @@ export interface ProductionGroupPricing {
 }
 
 export type GeneralLivestockType = 'Cattle'|'Goat'|'Pig'|'Poultry'|'Fish'|'Sheep'|'Horse'|'Other';
-export interface LivestockIncomeCalculation { id:string; name:string; description?:string|null; calculatedAt:string; salesCount:number; animalCount:number; revenue:number; costs:number; netIncome:number; }
+export interface LivestockIncomeCalculation { id:string; name:string; description?:string|null; calculatedAt:string; salesCount:number; animalCount:number; revenue:number; costs:number; netIncome:number; selectedSaleIds:string[]; }
 export interface CreateLivestockIncomeCalculationRequest { name:string; description?:string; salesCount:number; animalCount:number; revenue:number; costs:number; selectedSaleIds:string[]; }
 export interface GeneralLivestockExpense {
   id:string; livestockType:GeneralLivestockType; category:string; description:string; amount:number;
