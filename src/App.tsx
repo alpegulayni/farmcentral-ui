@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import FeedingPage from './FeedingPage';
 import ReproductionPage from './ReproductionPage';
 import ProductionPage from './ProductionPage';
@@ -34,10 +34,10 @@ function App() {
           <div><div className="brand-name">FarmCentral</div><div className="brand-caption">FARM MANAGEMENT</div></div>
         </div>
         <nav className="nav flex-column gap-1">
-          {navItems.map((item, index) => <React.Fragment key={item.to}>
+          {navItems.map((item, index) => <Fragment key={item.to}>
             {(index === 0 || navItems[index - 1].section !== item.section) && <div className="sidebar-label sidebar-section-label">{item.section}</div>}
             <NavLink to={item.to} end={item.to === '/'} onClick={() => setSidebarOpen(false)} className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}><i className={`bi ${item.icon}`} /><span>{item.label}</span>{item.label === 'Livestock' && <span className="nav-chevron">›</span>}</NavLink>
-          </React.Fragment>)}
+          </Fragment>)}
         </nav>
         <div className="sidebar-bottom">
           <div className="farm-card"><div className="farm-avatar">FC</div><div><strong>My Farm</strong><small>Farm workspace</small></div><i className="bi bi-chevron-expand ms-auto" /></div>
