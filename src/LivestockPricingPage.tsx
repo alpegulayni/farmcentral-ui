@@ -74,17 +74,17 @@ export default function LivestockPricingPage() {
     </section>
 
     <div className="row g-3 pricing-kpis">
-      <Kpi label="Animals evaluated" value={data?.totalAnimals.toLocaleString() ?? (isLoading ? '—' : '0')} icon="bi-clipboard2-pulse" />
-      <Kpi label="Total raising cost" value={money(data?.totalRaisingCost)} icon="bi-wallet2" />
-      <Kpi label="Estimated market value" value={money(data?.totalEstimatedMarketValue)} icon="bi-graph-up-arrow" />
-      <Kpi label="Suggested selling amount" value={margin === undefined ? 'Set a margin' : money(data?.totalSuggestedSellingAmount)} icon="bi-tag" />
-      <Kpi label="Expected profit" value={margin === undefined ? 'Set a margin' : money(data?.totalExpectedProfit)} icon="bi-cash-coin" />
+      <Kpi label="Animals evaluated" value={isFetching ? 'Updating…' : data?.totalAnimals.toLocaleString() ?? (isLoading ? '—' : '0')} icon="bi-clipboard2-pulse" />
+      <Kpi label="Total raising cost" value={isFetching ? 'Updating…' : money(data?.totalRaisingCost)} icon="bi-wallet2" />
+      <Kpi label="Estimated market value" value={isFetching ? 'Updating…' : money(data?.totalEstimatedMarketValue)} icon="bi-graph-up-arrow" />
+      <Kpi label="Suggested selling amount" value={isFetching ? 'Updating…' : margin === undefined ? 'Set a margin' : money(data?.totalSuggestedSellingAmount)} icon="bi-tag" />
+      <Kpi label="Expected profit" value={isFetching ? 'Updating…' : margin === undefined ? 'Set a margin' : money(data?.totalExpectedProfit)} icon="bi-cash-coin" />
     </div>
 
     <section className="content-card pricing-table-card">
       <div className="card-heading"><div><h2>Individual livestock</h2><p>Actual cost breakdown by animal</p></div><span className="pricing-count">{rows.length} animals</span></div>
       {error && <div className="alert alert-warning m-3">Could not load pricing data. Confirm the backend PR is deployed and try again.</div>}
-      {isFetching ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Updating pricing calculations with the selected costs...</div> : isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
+      {isFetching ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Updating the livestock table and suggested selling amounts with the selected costs...</div> : isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
         rows.length === 0 ? <div className="empty-state"><div className="empty-icon"><i className="bi bi-calculator" /></div><strong>No active livestock to evaluate</strong><span>Register livestock and record their purchase, consumption, and expense details.</span></div> :
         <div className="table-responsive"><table className="table pricing-table align-middle mb-0">
           <thead><tr><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">ACQUISITION COST</th><th className="text-end">FEED COST</th><th className="text-end">TOTAL COST</th><th className="text-end">MARKET VALUE</th><th className="text-end">BREAK-EVEN / KG</th><th className="text-end">SUGGESTED / KG</th><th className="text-end">SUGGESTED SELLING AMOUNT</th><th>DETAILS</th></tr></thead>
@@ -95,7 +95,7 @@ export default function LivestockPricingPage() {
     <section className="content-card pricing-group-card">
       <div className="card-heading"><div><h2>Production group pricing</h2><p>Combined costs and selling targets for a group</p></div></div>
       <div className="pricing-group-select"><label htmlFor="pricing-group">Production group</label><div className="d-flex gap-2 align-items-end"><select id="pricing-group" className="form-select" value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}><option value="">Select a production group</option>{groups.map(group => <option key={group.id} value={group.id}>{group.groupNumber} · {group.name}</option>)}</select><button type="button" className="btn btn-outline-secondary text-nowrap" disabled={!selectedGroup || groupQuery.isFetching} onClick={() => { void refetchGroups(); void groupQuery.refetch(); }}><i className={`bi bi-arrow-clockwise me-1 ${groupQuery.isFetching ? 'spin' : ''}`} />Refresh group</button></div></div>
-      {selectedGroup && (groupQuery.isLoading || groupQuery.isFetching) ? <div className="empty-state">Calculating group costs...</div> :
+      {selectedGroup && groupQuery.isFetching ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success me-2" />Updating production group totals and suggested selling amounts...</div> : selectedGroup && groupQuery.isLoading ? <div className="empty-state">Calculating group costs...</div> :
         groupQuery.data ? <div className="pricing-group-summary">
           <div className="row g-3">
             <GroupMetric label="Members" value={String(groupQuery.data.memberCount)} />
