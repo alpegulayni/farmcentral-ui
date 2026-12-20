@@ -24,6 +24,7 @@ export default function LivestockProfitabilityPage() {
   const [calculationDescription, setCalculationDescription] = useState('');
   const [historyMessage, setHistoryMessage] = useState('');
   const [historyError, setHistoryError] = useState('');
+  const [pendingDeleteCalculation, setPendingDeleteCalculation] = useState<{ id: string; name: string } | null>(null);
   const [viewCalculationId, setViewCalculationId] = useState<string | null>(null);
   const [editingCalculationId, setEditingCalculationId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -212,11 +213,25 @@ export default function LivestockProfitabilityPage() {
       return false;
     }
   };
-  const removeCalculationHistory = async (id: string, name: string) => {
-    if (!window.confirm('Delete saved calculation "' + name + '"? Original sales and expenses will not be affected.')) return;
-    setHistoryError(''); setHistoryMessage('');
-    try { await deleteCalculation(id).unwrap(); setHistoryMessage('Saved calculation deleted. Original records remain unchanged.'); }
-    catch { setHistoryError('Could not delete this saved calculation.'); }
+  const removeCalculationHistory = (id: string, name: string) => {
+    setHistoryError('');
+    setHistoryMessage('');
+    setPendingDeleteCalculation({ id, name });
+  };
+  const confirmDeleteCalculation = async () => {
+    if (!pendingDeleteCalculation) return;
+    const { id } = pendingDeleteCalculation;
+    setPendingDeleteCalculation(null);
+    setHistoryError('');
+    setHistoryMessage('');
+    try {
+      await deleteCalculation(id).unwrap();
+      if (viewCalculationId === id) setViewCalculationId(null);
+      if (editingCalculationId === id) setEditingCalculationId(null);
+      setHistoryMessage('Saved calculation deleted. Original records remain unchanged.');
+    } catch {
+      setHistoryError('Could not delete this saved calculation.');
+    }
   };
   const saveEqualAllocation = async () => {
     if (!canSaveSelection) return;
@@ -377,6 +392,10 @@ export default function LivestockProfitabilityPage() {
               <button type="button" className="btn btn-sm btn-outline-primary me-1" onClick={() => { setViewCalculationId(viewCalculationId === item.id ? null : item.id); setEditingCalculationId(null); }}>{viewCalculationId === item.id ? 'Hide' : 'View details'}</button>
               <button type="button" className="btn btn-sm btn-outline-secondary me-1" onClick={() => beginEditCalculation(item)}>Edit</button>
               <button type="button" className="btn btn-sm btn-outline-danger" disabled={deletingCalculation} onClick={() => removeCalculationHistory(item.id, item.name)}>Delete</button>
+              {pendingDeleteCalculation?.id === item.id && <div className="mt-2 border rounded p-2" style={{ minWidth: 230, whiteSpace: 'normal' }}>
+                <div className="small mb-2">Delete saved calculation "{item.name}"? Original sales and expenses will not be affected.</div>
+                <div className="d-flex gap-2"><button type="button" className="btn btn-sm btn-danger" disabled={deletingCalculation} onClick={confirmDeleteCalculation}>{deletingCalculation ? 'Deleting...' : 'Confirm delete'}</button><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPendingDeleteCalculation(null)}>Cancel</button></div>
+              </div>}
             </td>
           </tr>)}</tbody>
         </table></div>
