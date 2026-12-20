@@ -32,7 +32,10 @@ export default function LivestockPricingPage() {
   const [expandedAnimal, setExpandedAnimal] = useState<string | null>(null);
   const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
   const marginValid = margin === undefined || (Number.isFinite(margin) && margin >= 0 && margin < 100);
-  const { currentData: data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery({ targetProfitMargin: marginValid ? margin : undefined, includeGeneralExpenses, includeProductionFeed });
+  const { currentData: data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery(
+    { targetProfitMargin: marginValid ? margin : undefined, includeGeneralExpenses, includeProductionFeed },
+    { refetchOnMountOrArgChange: true },
+  );
   const { data: groupData, refetch: refetchGroups } = useGetProductionGroupsQuery(undefined, { refetchOnMountOrArgChange: true });
   const groups = useMemo(() => (groupData ?? []).map(item => 'group' in item ? item.group : item) as ProductionGroup[], [groupData]);
   const groupQuery = useGetProductionGroupPricingQuery(
