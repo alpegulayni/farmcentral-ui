@@ -42,6 +42,11 @@ export default function LivestockPricingPage() {
     { groupId: selectedGroup, targetProfitMargin: margin, includeGeneralExpenses, includeProductionFeed },
     { skip: !selectedGroup || !marginValid, refetchOnMountOrArgChange: true },
   );
+  const selectedGroupHasSoldLivestock = Boolean(groupQuery.data?.animals.some(
+    animal => animal.status?.toLowerCase() === 'sold',
+  ));
+  // Lock the margin while a group is loading, then keep historical sold-group pricing read-only.
+  const isGroupMarginReadOnly = Boolean(selectedGroup && (groupQuery.isFetching || selectedGroupHasSoldLivestock));
   const rows = selectedGroup ? (groupQuery.data?.animals ?? []) : (data?.items ?? []);
   const rowsLoading = selectedGroup ? groupQuery.isLoading || groupQuery.isFetching : isLoading || isFetching;
   const rowsError = selectedGroup ? groupQuery.error : error;
@@ -57,12 +62,13 @@ export default function LivestockPricingPage() {
       <div className="pricing-margin-control">
         <label htmlFor="target-margin">Target profit margin (%)</label>
         <input id="target-margin" className="form-control" type="number" min="0" max="99.99" step="0.01"
-          placeholder="Enter your margin" value={marginInput} disabled={!settingsLoaded || settingsLoading} onChange={e => setMarginInput(e.target.value)} onBlur={() => {
+          placeholder="Enter your margin" value={marginInput} disabled={!settingsLoaded || settingsLoading || isGroupMarginReadOnly} onChange={e => setMarginInput(e.target.value)} onBlur={() => {
+            if (isGroupMarginReadOnly) return;
             const value = marginInput.trim() === '' ? null : Number(marginInput);
             if (value === null || (Number.isFinite(value) && value >= 0 && value < 100))
               void saveFarmPricingSettings({ targetProfitMargin: value });
           }} />
-        <small>{!settingsLoaded || settingsLoading ? 'Loading farm-wide saved margin…' : isSavingMargin ? 'Saving farm-wide margin…' : 'Saved for the entire farm. Margin is calculated as a percentage of selling revenue. Leave blank for break-even prices only.'}</small>
+        <small>{isGroupMarginReadOnly && selectedGroupHasSoldLivestock ? 'Read-only: this production group contains sold livestock. Its pricing is retained for viewing and the target margin cannot be changed.' : isGroupMarginReadOnly ? 'Loading selected group pricing… margin editing is temporarily disabled.' : !settingsLoaded || settingsLoading ? 'Loading farm-wide saved margin…' : isSavingMargin ? 'Saving farm-wide margin…' : 'Saved for the entire farm. Margin is calculated as a percentage of selling revenue. Leave blank for break-even prices only.'}</small>
       </div>
       {!marginValid && <div className="alert alert-danger mb-0">Enter a margin from 0% up to, but not including, 100%.</div>}
       <div className="pricing-cost-options" aria-label="Additional costs included in pricing">
