@@ -1243,3 +1243,16 @@
 @media(max-width:767.98px) {
   .pricing-page .pricing-group-select-inline .d-flex { align-items:stretch !important; flex-direction:column; }
 }
+
+
+/* Make it explicit whether smart-pricing totals are farm-wide or group-scoped. */
+.pricing-page .pricing-kpi-context {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 16px 0 10px 4px;
+  color: #9fb1c5;
+  font-size: 11px;
+}
+.pricing-page .pricing-kpi-context i { color: #75cfa4; }
+.pricing-page .pricing-kpi-context strong { color: #e4edf6; }

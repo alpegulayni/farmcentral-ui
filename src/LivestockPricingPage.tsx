@@ -48,7 +48,7 @@ export default function LivestockPricingPage() {
     <div className="page-heading">
       <div><div className="eyebrow">LIVESTOCK MANAGEMENT</div><h1>Smart livestock pricing</h1>
         <p>Understand your actual raising cost, break-even price, and target selling price using recorded purchases and consumption.</p></div>
-      <button className="btn btn-outline-success" onClick={() => refetch()} disabled={isFetching}><i className={`bi bi-arrow-clockwise me-2 ${isFetching ? 'spin' : ''}`} />Refresh calculations</button>
+      <button className="btn btn-outline-success" onClick={() => { void refetch(); if (selectedGroup) void groupQuery.refetch(); }} disabled={isFetching || groupQuery.isFetching}><i className={`bi bi-arrow-clockwise me-2 ${isFetching || groupQuery.isFetching ? 'spin' : ''}`} />Refresh calculations</button>
     </div>
 
     <section className="content-card pricing-controls">
@@ -77,12 +77,13 @@ export default function LivestockPricingPage() {
       <div className="pricing-method-note"><i className="bi bi-info-circle" /><span>General expenses include existing animal allocations and an equal share of any unallocated balance across active animals of the same type. Production feed uses actual consumed quantities valued from FIFO purchase lots; unused stock is excluded.</span></div>
     </section>
 
+    <div className="pricing-kpi-context">{selectedGroup ? <><i className="bi bi-people-fill" /> Showing selected production group: <strong>{groups.find(group => group.id === selectedGroup)?.name ?? 'Loading group…'}</strong></> : <><i className="bi bi-house" /> Showing all active farm livestock</>}</div>
     <div className="row g-3 pricing-kpis">
-      <Kpi label="Animals evaluated" value={isFetching ? 'Updating…' : data?.totalAnimals.toLocaleString() ?? (isLoading ? '—' : '0')} icon="bi-clipboard2-pulse" />
-      <Kpi label="Total raising cost" value={isFetching ? 'Updating…' : money(data?.totalRaisingCost)} icon="bi-wallet2" />
-      <Kpi label="Estimated market value" value={isFetching ? 'Updating…' : money(data?.totalEstimatedMarketValue)} icon="bi-graph-up-arrow" />
-      <Kpi label="Suggested selling amount" value={isFetching ? 'Updating…' : margin === undefined ? 'Set a margin' : money(data?.totalSuggestedSellingAmount)} icon="bi-tag" />
-      <Kpi label="Expected profit" value={isFetching ? 'Updating…' : margin === undefined ? 'Set a margin' : money(data?.totalExpectedProfit)} icon="bi-cash-coin" />
+      <Kpi label="Animals evaluated" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : selectedGroup ? String(groupQuery.data?.memberCount ?? (groupQuery.isLoading ? '—' : '0')) : data?.totalAnimals.toLocaleString() ?? (isLoading ? '—' : '0')} icon="bi-clipboard2-pulse" />
+      <Kpi label="Total raising cost" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : money(selectedGroup ? groupQuery.data?.totalRaisingCost : data?.totalRaisingCost)} icon="bi-wallet2" />
+      <Kpi label="Estimated market value" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : money(selectedGroup ? groupQuery.data?.totalEstimatedMarketValue : data?.totalEstimatedMarketValue)} icon="bi-graph-up-arrow" />
+      <Kpi label="Suggested selling amount" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : margin === undefined ? 'Set a margin' : money(selectedGroup ? groupQuery.data?.suggestedSellingAmount : data?.totalSuggestedSellingAmount)} icon="bi-tag" />
+      <Kpi label="Expected profit" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : margin === undefined ? 'Set a margin' : money(selectedGroup ? groupQuery.data?.expectedProfit : data?.totalExpectedProfit)} icon="bi-cash-coin" />
     </div>
 
     <section className="content-card pricing-table-card">
