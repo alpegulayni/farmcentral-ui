@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetAllGeneralLivestockExpenseAllocationsQuery, useGetGeneralLivestockExpensesQuery, useAllocateGeneralLivestockExpenseMutation, useRemoveGeneralLivestockExpenseAllocationMutation, useRemoveAllGeneralLivestockExpenseAllocationsMutation, useGetLivestockIncomeCalculationsQuery, useCreateLivestockIncomeCalculationMutation, useDeleteLivestockIncomeCalculationMutation } from './app/services/farmCentralApi';
+import { useGetLivestockProfitabilityQuery, useGetProductionGroupsQuery, useGetLivestockSalesQuery, useGetLivestockQuery, useGetAllGeneralLivestockExpenseAllocationsQuery, useGetGeneralLivestockExpensesQuery, useAllocateGeneralLivestockExpenseMutation, useRemoveGeneralLivestockExpenseAllocationMutation, useRemoveAllGeneralLivestockExpenseAllocationsMutation, useGetLivestockIncomeCalculationsQuery, useCreateLivestockIncomeCalculationMutation, useDeleteLivestockIncomeCalculationMutation, useUpdateLivestockIncomeCalculationMutation } from './app/services/farmCentralApi';
 import type { ProductionGroup } from './app/services/farmCentralApi';
 
 const money = (value?: number | null) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value ?? 0);
@@ -23,10 +23,16 @@ export default function LivestockProfitabilityPage() {
   const [calculationDescription, setCalculationDescription] = useState('');
   const [historyMessage, setHistoryMessage] = useState('');
   const [historyError, setHistoryError] = useState('');
+  const [viewCalculationId, setViewCalculationId] = useState<string | null>(null);
+  const [editingCalculationId, setEditingCalculationId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editSaleIds, setEditSaleIds] = useState<string[]>([]);
   const salesDropdownRef = useRef<HTMLDivElement>(null);
   const expensesDropdownRef = useRef<HTMLDivElement>(null);
   const params = useMemo(() => ({ from: from || undefined, to: to || undefined, groupId: groupId || undefined, livestockType: livestockType || undefined }), [from, to, groupId, livestockType]);
   const { data, isLoading, isFetching, isError, refetch } = useGetLivestockProfitabilityQuery(params);
+  const { data: allProfitabilityData } = useGetLivestockProfitabilityQuery();
   const { data: groupsData = [] } = useGetProductionGroupsQuery();
   const { data: salesData = [], isLoading: loadingRecentSales, isError: recentSalesError } = useGetLivestockSalesQuery();
   const { data: livestockData } = useGetLivestockQuery({ page: 1, pageSize: 500 });
@@ -38,6 +44,7 @@ export default function LivestockProfitabilityPage() {
   const { data: calculationHistory = [], isLoading: loadingCalculationHistory, refetch: refetchCalculationHistory } = useGetLivestockIncomeCalculationsQuery();
   const [createCalculation, { isLoading: savingCalculation }] = useCreateLivestockIncomeCalculationMutation();
   const [deleteCalculation, { isLoading: deletingCalculation }] = useDeleteLivestockIncomeCalculationMutation();
+  const [updateCalculation, { isLoading: updatingCalculation }] = useUpdateLivestockIncomeCalculationMutation();
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
@@ -112,6 +119,35 @@ export default function LivestockProfitabilityPage() {
   const groups: ProductionGroup[] = groupsData.map(x => 'group' in x ? x.group : x);
   const rows = data?.sales ?? [];
   const selectedSales = selectableRecentSales.filter(sale => selectedSaleKeys.includes(sale.key));
+  const salesById = useMemo(() => new Map(salesData.map(sale => [sale.id, sale])), [salesData]);
+  const profitabilityByLivestockId = useMemo(() => new Map((allProfitabilityData?.sales ?? []).map(row => [row.livestockId, row])), [allProfitabilityData]);
+  const editingRecord = calculationHistory.find(item => item.id === editingCalculationId);
+  const editAvailableSales = recentSales.filter(sale => sale.saleIds.every(id => !savedSaleIds.has(id) || (editingRecord?.selectedSaleIds ?? []).includes(id)));
+  const editSelectedSales = editAvailableSales.filter(sale => sale.saleIds.some(id => editSaleIds.includes(id)));
+  const editAnimalIds = [...new Set(editSelectedSales.flatMap(sale => sale.livestockIds))];
+  const editRows = editAnimalIds.map(id => profitabilityByLivestockId.get(id)).filter((row): row is NonNullable<typeof row> => !!row);
+  const editSummary = editRows.reduce((totals, row) => ({ revenue: totals.revenue + row.revenue, costs: totals.costs + row.totalCost }), { revenue: 0, costs: 0 });
+  const beginEditCalculation = (item: typeof calculationHistory[number]) => {
+    setEditingCalculationId(item.id); setViewCalculationId(item.id);
+    setEditName(item.name); setEditDescription(item.description ?? '');
+    setEditSaleIds(item.selectedSaleIds ?? []); setHistoryError(''); setHistoryMessage('');
+  };
+  const saveEditedCalculation = async () => {
+    if (!editingRecord || !editName.trim() || editSelectedSales.length === 0 || editRows.length !== editAnimalIds.length) {
+      setHistoryError('Enter a name and select sales with available profitability data before saving.'); return;
+    }
+    try {
+      await updateCalculation({ id: editingRecord.id, body: {
+        name: editName.trim(), description: editDescription.trim() || undefined,
+        salesCount: editSelectedSales.length, animalCount: editAnimalIds.length,
+        revenue: editSummary.revenue, costs: editSummary.costs,
+        selectedSaleIds: [...new Set(editSelectedSales.flatMap(sale => sale.saleIds))],
+      }}).unwrap();
+      setHistoryMessage('Calculation updated and totals recalculated successfully.');
+      setEditingCalculationId(null); setViewCalculationId(editingRecord.id);
+      await refetchCalculationHistory();
+    } catch { setHistoryError('Could not update this calculation. Please refresh and try again.'); }
+  };
   const selectedExpenses = generalExpenses.filter(expense => selectedExpenseIds.includes(expense.id));
   const selectedAnimalIds = [...new Set(selectedSales.flatMap(sale => sale.livestockIds))];
   const selectedAnimalTypes = [...new Set(selectedAnimalIds.map(id => animalById.get(id)?.type).filter((type): type is NonNullable<typeof type> => type !== undefined))];
@@ -320,7 +356,7 @@ export default function LivestockProfitabilityPage() {
       {calculationSummary && <div className="profitability-calculation-summary mx-3 mb-3"><div><small>Selected sales</small><strong>{calculationSummary.sales}</strong></div><div><small>Animals included</small><strong>{calculationSummary.animals}</strong></div><div><small>Sales revenue</small><strong>{money(calculationSummary.revenue)}</strong></div><div><small>Recorded costs</small><strong>{money(calculationSummary.costs)}</strong></div><div className="profit"><small>Actual income</small><strong>{money(calculationSummary.profit)}</strong></div></div>}
     </section>
     <section className="content-card mb-3">
-      <div className="card-heading"><div><h2>Actual income calculation history</h2><p>Saved calculation snapshots. Deleting an entry does not delete its original livestock sales or expenses.</p></div><button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => refetchCalculationHistory()}><i className="bi bi-arrow-clockwise me-1" />Refresh</button></div>
+      <div className="card-heading"><div><h2>Actual income calculation history</h2><p>View, edit, and manage saved calculation snapshots.</p></div><button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => refetchCalculationHistory()}><i className="bi bi-arrow-clockwise me-1" />Refresh</button></div>
       {historyMessage && <div className="alert alert-success mx-3">{historyMessage}</div>}
       {historyError && <div className="alert alert-danger mx-3">{historyError}</div>}
       {loadingCalculationHistory ? <div className="empty-state">Loading calculation history...</div> : calculationHistory.length === 0 ? <div className="empty-state"><strong>No saved calculations yet</strong><span>Calculate actual income and save it to build your history.</span></div> :
@@ -330,10 +366,35 @@ export default function LivestockProfitabilityPage() {
             <td><strong>{item.name}</strong>{item.description && <small className="d-block text-muted">{item.description}</small>}</td>
             <td>{new Date(item.calculatedAt).toLocaleString("en-PH")}</td><td className="text-end">{item.salesCount}</td><td className="text-end">{item.animalCount}</td>
             <td className="text-end">{money(item.revenue)}</td><td className="text-end">{money(item.costs)}</td><td className="text-end fw-semibold">{money(item.netIncome)}</td>
-            <td><button type="button" className="btn btn-sm btn-outline-danger" disabled={deletingCalculation} onClick={() => removeCalculationHistory(item.id, item.name)}>Delete</button></td>
+            <td className="text-nowrap">
+              <button type="button" className="btn btn-sm btn-outline-primary me-1" onClick={() => { setViewCalculationId(viewCalculationId === item.id ? null : item.id); setEditingCalculationId(null); }}>{viewCalculationId === item.id ? 'Hide' : 'View details'}</button>
+              <button type="button" className="btn btn-sm btn-outline-secondary me-1" onClick={() => beginEditCalculation(item)}>Edit</button>
+              <button type="button" className="btn btn-sm btn-outline-danger" disabled={deletingCalculation} onClick={() => removeCalculationHistory(item.id, item.name)}>Delete</button>
+            </td>
           </tr>)}</tbody>
         </table></div>
       }
+      {viewCalculationId && calculationHistory.filter(item => item.id === viewCalculationId).map(item => <div className="p-3 border-top" key={item.id}>
+        <div className="d-flex justify-content-between align-items-center mb-2"><h3 className="h6 mb-0">{item.name} — included sales</h3><span className="small text-muted">{item.selectedSaleIds?.length ?? 0} source sale records</span></div>
+        <div className="table-responsive"><table className="table table-sm align-middle mb-0"><thead><tr><th>DATE</th><th>ANIMAL</th><th>BUYER</th><th className="text-end">SELLING PRICE</th><th className="text-end">RECORDED COST</th></tr></thead>
+          <tbody>{(item.selectedSaleIds ?? []).map(id => { const sale = salesById.get(id); const animal = sale ? animalById.get(sale.livestockId) : undefined; const profit = sale ? profitabilityByLivestockId.get(sale.livestockId) : undefined; return <tr key={id}><td>{sale ? new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH') : 'Sale record unavailable'}</td><td>{animal?.name ?? animal?.tagNumber ?? sale?.livestockId ?? id}</td><td>{sale?.partyName || '—'}</td><td className="text-end">{sale ? money(sale.actualSellingPrice) : '—'}</td><td className="text-end">{profit ? money(profit.totalCost) : '—'}</td></tr>; })}</tbody>
+        </table></div>
+      </div>)}
+      {editingCalculationId && editingRecord && <div className="p-3 border-top">
+        <div className="d-flex justify-content-between align-items-center mb-3"><h3 className="h6 mb-0">Edit calculation: {editingRecord.name}</h3><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setEditingCalculationId(null)}>Cancel</button></div>
+        <div className="row g-3 mb-3">
+          <div className="col-md-4"><label className="form-label">Calculation name</label><input className="form-control" maxLength={120} value={editName} onChange={e => setEditName(e.target.value)} /></div>
+          <div className="col-md-8"><label className="form-label">Description</label><input className="form-control" maxLength={500} value={editDescription} onChange={e => setEditDescription(e.target.value)} /></div>
+        </div>
+        <label className="form-label">Select sales</label>
+        <div className="border rounded p-2 mb-3" style={{ maxHeight: 220, overflowY: 'auto' }}>
+          {editAvailableSales.map(sale => <label key={sale.key} className="d-flex align-items-center gap-2 py-2 border-bottom"><input type="checkbox" className="form-check-input" checked={sale.saleIds.every(id => editSaleIds.includes(id))} onChange={() => setEditSaleIds(current => sale.saleIds.every(id => current.includes(id)) ? current.filter(id => !sale.saleIds.includes(id)) : [...current.filter(id => !sale.saleIds.includes(id)), ...sale.saleIds])} /><span>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')} · {sale.animalCount} animals · {sale.partyName || 'No buyer'} · {money(sale.totalAmount)}</span></label>)}
+          {editAvailableSales.length === 0 && <small className="text-muted">No eligible sales available.</small>}
+        </div>
+        <div className="profitability-calculation-summary mb-3"><div><small>Selected sales</small><strong>{editSelectedSales.length}</strong></div><div><small>Animals included</small><strong>{editAnimalIds.length}</strong></div><div><small>Sales revenue</small><strong>{money(editSummary.revenue)}</strong></div><div><small>Recorded costs</small><strong>{money(editSummary.costs)}</strong></div><div className="profit"><small>Actual income</small><strong>{money(editSummary.revenue - editSummary.costs)}</strong></div></div>
+        {editRows.length !== editAnimalIds.length && <div className="alert alert-warning">Some selected animals have no profitability data. Refresh before editing this calculation.</div>}
+        <button type="button" className="btn btn-primary" disabled={updatingCalculation || !editName.trim() || editSelectedSales.length === 0 || editRows.length !== editAnimalIds.length} onClick={saveEditedCalculation}>{updatingCalculation ? 'Updating...' : 'Save changes & recalculate'}</button>
+      </div>}
     </section>
     <section className="content-card mb-3">
       <div className="card-heading"><div><h2>General livestock expense allocations</h2><p>Saved allocations retrieved from the General Livestock Expenses ledger.</p></div><strong>{money(allocationRows.reduce((total, row) => total + row.allocatedAmount, 0))}</strong></div>
