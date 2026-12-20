@@ -109,7 +109,7 @@ export default function ProductionPage() {
   const [createConsumption,{isLoading:createConsumptionLoading}] = useRecordFeedConsumptionMutation();
 
   const selectedPurchase = useMemo(()=>purchases.data?.find(x=>x.id===consumePurchase),[purchases.data,consumePurchase]);
-  const purchaseById = useMemo(() => new Map((purchases.data ?? []).map(x => [x.id, x])), [purchases.data]);
+  const purchaseById = useMemo(() => new Map<string, any>((purchases.data ?? []).map((x): [string, any] => [x.id, x])), [purchases.data]);
   const consumptionCost = (record: any) => {
     const lot = purchaseById.get(record.feedPurchaseId);
     if (!lot || !lot.quantityPurchasedKg) return 0;
