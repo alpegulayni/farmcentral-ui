@@ -263,6 +263,7 @@ export const farmCentralApi = createApi({
     removeBatchMember: builder.mutation<void, { batchId:string; livestockId:string }>({ query: ({batchId,livestockId}) => ({ url: `/api/v1/production/batches/${batchId}/members/${livestockId}`, method: 'DELETE' }), invalidatesTags: ['Production'] }),
     deleteProductionBatch: builder.mutation<void, string>({ query: id => ({ url: `/api/v1/production/batches/${id}`, method: 'DELETE' }), invalidatesTags: ['Production'] }),
     createProductionBatch: builder.mutation<any, any>({ query: body => ({ url: '/api/v1/production/batches', method: 'POST', body }), invalidatesTags: ['Production'] }),
+    updateProductionBatch: builder.mutation<void, { id: string; body: any }>({ query: ({id,body}) => ({ url: `/api/v1/production/batches/${id}`, method: 'PUT', body }), invalidatesTags: ['Production'] }),
     getProductionGroups: builder.query<Array<ProductionGroup | { group: ProductionGroup; activeAnimals: number }>, string | void>({ query: batchId => ({ url: '/api/v1/production/groups', params: batchId ? { batchId } : undefined }), providesTags: ['Production'] }),
     deleteProductionGroup: builder.mutation<void, string>({ query: id => ({ url: `/api/v1/production/groups/${id}`, method: 'DELETE' }), invalidatesTags: ['Production'] }),
     removeGroupMember: builder.mutation<void, { groupId: string; livestockId: string }>({ query: ({groupId,livestockId}) => ({ url: `/api/v1/production/groups/${groupId}/members/${livestockId}`, method: 'DELETE' }), invalidatesTags: ['Production'] }),
