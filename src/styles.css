@@ -1082,3 +1082,44 @@
   .production-stockin-table { min-width: 720px; }
   .production-stockin-table thead th, .production-stockin-table tbody td { padding:11px 10px !important; }
 }
+
+
+/* Stock-in livestock assignment: consistent FarmCentral dark dashboard styling */
+.stockin-metrics { margin-bottom: 22px; }
+.stockin-metric { min-height: 104px; padding: 16px 18px; display:flex; flex-direction:column; justify-content:center; }
+.stockin-metric .stat-label { color:#9eacc0; font-size:11px; }
+.stockin-metric .stat-value { margin-top:7px; color:#f0f5fb; font-size:24px; line-height:1.25; overflow-wrap:anywhere; }
+.stockin-members-section, .stockin-available-section { margin-top:22px; }
+.stockin-section-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; }
+.stockin-section-heading h3 { margin:0 0 4px; color:#eaf0f7; font:700 13px Manrope,sans-serif; }
+.stockin-section-heading p { margin:0; color:#8292a7; font-size:11px; }
+.stockin-count { flex:0 0 auto; border:1px solid #34465c; background:#172538; color:#aebdd0; border-radius:999px; padding:5px 10px; font-size:10px; font-weight:600; }
+.stockin-members-table { min-width:720px; margin:0; border-collapse:separate; border-spacing:0; }
+.stockin-members-table thead th { padding:12px 14px !important; background:#172538 !important; color:#9eafc3 !important; border-bottom:1px solid #34465b !important; font-size:10px; font-weight:700; letter-spacing:.55px; text-transform:uppercase; white-space:nowrap; }
+.stockin-members-table tbody td { padding:13px 14px !important; background:#1b2a3d !important; color:#dce5ef !important; border-bottom:1px solid #2c3d52 !important; font-size:12px; vertical-align:middle; }
+.stockin-members-table tbody tr:hover td { background:#22364c !important; }
+.stockin-tag { color:#c6d6e8; font-weight:700; font-variant-numeric:tabular-nums; }
+.stockin-amount { color:#e6edf5 !important; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.stockin-members-table .production-status.is-assigned { background:#183d32; border-color:#2b7658; color:#7cdbab; }
+.stockin-members-table .production-status.is-unassigned { background:#3d3420; border-color:#75602c; color:#e8c477; }
+.stockin-animal-grid { margin-top:0; }
+.stockin-animal-option { width:100%; min-height:82px; display:flex; align-items:center; gap:12px; padding:14px 15px; border:1px solid #34465c; border-radius:9px; background:#1a293c; cursor:pointer; transition:border-color .15s ease,background .15s ease,box-shadow .15s ease; }
+.stockin-animal-option:hover { border-color:#5d7896; background:#20334a; }
+.stockin-animal-option.selected { border-color:#36b77c; background:#18382f; box-shadow:0 0 0 1px #36b77c inset; }
+.stockin-animal-option input { width:16px; height:16px; flex:0 0 auto; margin:0; accent-color:#25a96d; }
+.stockin-animal-details { min-width:0; display:flex; flex-direction:column; gap:3px; }
+.stockin-animal-details strong { color:#edf3fa; font-size:12px; line-height:1.25; }
+.stockin-animal-details small { color:#9aabc0; font-size:11px; }
+.stockin-animal-price { margin-left:auto; color:#dce7f2; font-size:11px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.stockin-empty-state { padding:18px; border:1px dashed #3a4d64; border-radius:8px; color:#91a0b4; background:#172538; font-size:12px; text-align:center; }
+.stockin-add-footer { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:16px; padding-top:14px; border-top:1px solid #2c3d52; }
+.stockin-add-footer > span { color:#9eafc3; font-size:11px; font-weight:600; }
+.stockin-add-footer .btn { min-width:170px; }
+@media(max-width:575.98px) {
+  .stockin-section-heading { align-items:flex-start; }
+  .stockin-metric { min-height:90px; padding:13px; }
+  .stockin-metric .stat-value { font-size:20px; }
+  .stockin-animal-option { min-height:76px; padding:12px; }
+  .stockin-add-footer { align-items:stretch; flex-direction:column; }
+  .stockin-add-footer .btn { width:100%; }
+}
