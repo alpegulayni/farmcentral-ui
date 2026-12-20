@@ -70,14 +70,14 @@ function DataTreeNode({
 
   return (
     <>
-      <div className="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom" style={{ paddingLeft: depth * 24 + 8 }}>
+      <div className="data-management-tree-row d-flex align-items-center justify-content-between gap-3 py-2 border-bottom" style={{ paddingLeft: depth * 24 + 8 }}>
         <div className="d-flex align-items-center gap-2 flex-grow-1">
           <button type="button" className="btn btn-sm btn-link text-secondary p-0" style={{ width: 20 }} onClick={() => onExpandToggle(node.table.key)} aria-label={expanded.has(node.table.key) ? 'Collapse ' + node.table.displayName : 'Expand ' + node.table.displayName} disabled={!node.children.length}>
             <i className={`bi ${node.children.length ? (expanded.has(node.table.key) ? 'bi-chevron-down' : 'bi-chevron-right') : 'bi-dot'}`} />
           </button>
           <label className="d-flex align-items-center gap-2 mb-0 flex-grow-1" style={{ cursor: 'pointer' }}>
           <input
-            className="form-check-input mt-0"
+            className="form-check-input data-management-checkbox mt-0"
             type="checkbox"
             checked={checked}
             ref={(element) => { if (element) element.indeterminate = partial; }}
@@ -89,7 +89,7 @@ function DataTreeNode({
           </span>
           </label>
         </div>
-        <span className="badge text-bg-light border">{node.table.recordCount.toLocaleString()} records</span>
+        <span className="data-management-record-count">{node.table.recordCount.toLocaleString()} records</span>
       </div>
       {expanded.has(node.table.key) && node.children.map((child) => (
         <DataTreeNode key={child.table.key} node={child} depth={depth + 1} selected={selected} onToggle={onToggle} expanded={expanded} onExpandToggle={onExpandToggle} />
@@ -108,6 +108,7 @@ export default function SettingsPage() {
   const [confirmation, setConfirmation] = useState('');
   const tree = useMemo(() => buildTree(tables), [tables]);
   const allKeys = useMemo(() => tables.map((table) => table.key), [tables]);
+  const allSelected = allKeys.length > 0 && allKeys.every((key) => selected.has(key));
   // Start collapsed. Users can expand a branch or use Expand all / Collapse all.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
@@ -163,18 +164,18 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <section className="content-card mb-4">
-        <div className="card-heading">
+      <section className="content-card mb-4 data-management-card">
+        <div className="card-heading data-management-heading">
           <div>
             <h2><i className="bi bi-database-gear me-2" />Data management</h2>
             <p>Select records to review before clearing them from the database.</p>
           </div>
-          <button type="button" className="btn btn-light border" onClick={() => refetch()} disabled={isLoading}>
+          <button type="button" className="btn btn-outline-secondary data-management-refresh" onClick={() => refetch()} disabled={isLoading}>
             <i className="bi bi-arrow-clockwise me-1" />Refresh
           </button>
         </div>
 
-        <div className="alert alert-warning d-flex gap-2 align-items-start">
+        <div className="alert alert-warning data-management-protection d-flex gap-2 align-items-start">
           <i className="bi bi-shield-lock fs-5" />
           <div><strong>Deletion is protected.</strong><br />The API currently has no admin authorization, so the execute action remains locked. You can still inspect tables and preview the affected records.</div>
         </div>
@@ -184,19 +185,22 @@ export default function SettingsPage() {
 
         {!isLoading && !isError && (
           <>
-            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div className="data-management-toolbar d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
               <div><strong>Database hierarchy</strong><small className="d-block text-secondary">Selecting a parent automatically selects its dependent tables.</small></div>
-              <div className="d-flex gap-2 flex-wrap">
-                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setExpanded(new Set(allKeys))}>Expand all</button>
-                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setExpanded(new Set())}>Collapse all</button>
-                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { setSelected(new Set()); setPreview(null); }}>Clear selection</button>
+              <div className="data-management-actions d-flex gap-2 flex-wrap">
+                <button type="button" className={`btn btn-sm ${allSelected ? 'btn-outline-warning' : 'btn-outline-success'}`} onClick={() => { setSelected(allSelected ? new Set() : new Set(allKeys)); setPreview(null); }}>
+                  <i className={`bi ${allSelected ? 'bi-check2-square' : 'bi-check2-all'} me-1`} />{allSelected ? 'Uncheck all' : 'Check all'}
+                </button>
+                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setExpanded(new Set(allKeys))}><i className="bi bi-arrows-expand me-1" />Expand all</button>
+                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setExpanded(new Set())}><i className="bi bi-arrows-collapse me-1" />Collapse all</button>
+                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { setSelected(new Set()); setPreview(null); }}><i className="bi bi-x-circle me-1" />Clear selection</button>
               </div>
             </div>
             {tree.length ? tree.map((node) => (
               <DataTreeNode key={node.table.key} node={node} depth={0} selected={selected} onToggle={toggleNode} expanded={expanded} onExpandToggle={toggleExpand} />
             )) : <div className="empty-state">No mapped database tables were returned.</div>}
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
-              <span className="text-secondary small">{selected.size} table(s) selected</span>
+              <span className="data-management-selection-count"><i className="bi bi-check2-circle me-2" />{selected.size} of {allKeys.length} tables selected</span>
               <button type="button" className="btn btn-success" onClick={createPreview} disabled={!selected.size || previewState.isLoading}>
                 {previewState.isLoading ? 'Preparing preview...' : 'Preview deletion'}
               </button>
