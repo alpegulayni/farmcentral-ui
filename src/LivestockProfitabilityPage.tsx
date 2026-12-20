@@ -107,9 +107,11 @@ export default function LivestockProfitabilityPage() {
       .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate))
       .slice(0, 10);
   }, [salesData, animalById]);
+  const savedSaleIds = useMemo(() => new Set(calculationHistory.flatMap(item => item.selectedSaleIds ?? [])), [calculationHistory]);
+  const selectableRecentSales = recentSales.filter(sale => !sale.saleIds.some(id => savedSaleIds.has(id)));
   const groups: ProductionGroup[] = groupsData.map(x => 'group' in x ? x.group : x);
   const rows = data?.sales ?? [];
-  const selectedSales = recentSales.filter(sale => selectedSaleKeys.includes(sale.key));
+  const selectedSales = selectableRecentSales.filter(sale => selectedSaleKeys.includes(sale.key));
   const selectedExpenses = generalExpenses.filter(expense => selectedExpenseIds.includes(expense.id));
   const selectedAnimalIds = [...new Set(selectedSales.flatMap(sale => sale.livestockIds))];
   const selectedAnimalTypes = [...new Set(selectedAnimalIds.map(id => animalById.get(id)?.type).filter((type): type is NonNullable<typeof type> => type !== undefined))];
@@ -158,6 +160,8 @@ export default function LivestockProfitabilityPage() {
       setHistoryMessage('Calculation saved successfully.');
       setCalculationName('');
       setCalculationDescription('');
+      setSelectedSaleKeys([]);
+      setCalculationSummary(null);
       await refetchCalculationHistory();
       return true;
     } catch {
@@ -263,7 +267,7 @@ export default function LivestockProfitabilityPage() {
           <div className="dropdown position-relative" ref={salesDropdownRef} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSalesDropdownOpen(false); }}>
             <button type="button" className="form-select profitability-picker-trigger text-start d-flex justify-content-between align-items-center" onClick={() => setSalesDropdownOpen(open => !open)}><span>{selectedSales.length ? selectedSales.length + ' sale(s) selected' : 'Select sales'}</span><span className="text-muted">▾</span></button>
             {salesDropdownOpen && <div className="dropdown-menu profitability-picker-menu show w-100 p-2 shadow" style={{ maxHeight: 280, overflowY: 'auto' }}>
-              {recentSales.length === 0 ? <small className="text-muted">No recent sales available.</small> : recentSales.map(sale => (
+              {selectableRecentSales.length === 0 ? <small className="text-muted">{recentSales.length === 0 ? 'No recent sales available.' : 'All recent sales have already been saved in calculation history.'}</small> : selectableRecentSales.map(sale => (
                 <label key={sale.key} className="dropdown-item-text profitability-picker-option d-flex align-items-start gap-2 py-2 border-bottom" style={{ cursor: 'pointer', whiteSpace: 'normal' }}>
                   <input className="form-check-input profitability-picker-checkbox mt-1" type="checkbox" checked={selectedSaleKeys.includes(sale.key)} onChange={() => setSelectedSaleKeys(current => current.includes(sale.key) ? current.filter(key => key !== sale.key) : [...current, sale.key])} />
                   <span><strong>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')} · {sale.animalCount} animals</strong><small className="d-block text-muted">{sale.partyName || 'No buyer'} · {money(sale.totalAmount)}</small><small className="d-block text-muted">{sale.group}</small></span>
