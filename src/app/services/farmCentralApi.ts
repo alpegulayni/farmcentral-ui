@@ -218,7 +218,7 @@ export interface CreateGeneralLivestockExpenseRequest {
   livestockType:GeneralLivestockType; category:string; description:string; amount:number; expenseDate:string;
   supplierName?:string; receiptNumber?:string; notes?:string;
 }
-export interface GeneralExpenseAllocationRequest { allocations:{livestockId:string;amount:number;notes?:string}[]; }
+export interface GeneralExpenseAllocationRequest { allocations:{livestockId:string;amount:number;notes?:string}[]; allocationMethod?:'Manual'|'Equal'; }
 
 export interface DataManagementTable {
   key: string;
@@ -295,7 +295,7 @@ export const farmCentralApi = createApi({
     }),
     allocateGeneralLivestockExpense: builder.mutation<{ allocatedAmount:number; remainingAmount:number }, { id:string; body:GeneralExpenseAllocationRequest }>({
       query: ({id,body}) => ({ url: `/api/v1/general-livestock-expenses/${id}/allocations`, method: 'POST', body }),
-      invalidatesTags: ['GeneralLivestockExpense'],
+      invalidatesTags: ['GeneralLivestockExpense', 'Livestock'],
     }),
     getGeneralLivestockExpenseAllocations: builder.query<any[], string>({
       query: id => `/api/v1/general-livestock-expenses/${id}/allocations`,
