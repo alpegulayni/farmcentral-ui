@@ -73,7 +73,7 @@ function DataTreeNode({
       <div className="data-management-tree-row d-flex align-items-center justify-content-between gap-3 py-2 border-bottom" style={{ paddingLeft: depth * 24 + 8 }}>
         <div className="d-flex align-items-center gap-2 flex-grow-1">
           <button type="button" className="btn btn-sm btn-link text-secondary p-0" style={{ width: 20 }} onClick={() => onExpandToggle(node.table.key)} aria-label={expanded.has(node.table.key) ? 'Collapse ' + node.table.displayName : 'Expand ' + node.table.displayName} disabled={!node.children.length}>
-            <i className={`bi ${node.children.length ? (expanded.has(node.table.key) ? 'bi-chevron-down' : 'bi-chevron-right') : 'bi-dot'}`} />
+            {node.children.length > 0 && <i className={`bi ${expanded.has(node.table.key) ? 'bi-chevron-down' : 'bi-chevron-right'}`} />}
           </button>
           <label className="d-flex align-items-center gap-2 mb-0 flex-grow-1" style={{ cursor: 'pointer' }}>
           <input
@@ -217,7 +217,7 @@ export default function SettingsPage() {
             <span className="badge text-bg-warning">{preview.totalRecords.toLocaleString()} records affected</span>
           </div>
           <div className="table-responsive">
-            <table className="table align-middle">
+            <table className="table align-middle data-management-preview-table">
               <thead><tr><th>TABLE</th><th className="text-end">RECORDS</th></tr></thead>
               <tbody>{preview.counts.map((item) => <tr key={item.key}><td><strong>{item.key}</strong><small className="d-block text-secondary">{item.tableName}</small></td><td className="text-end">{item.recordCount.toLocaleString()}</td></tr>)}</tbody>
               <tfoot><tr><th>Total</th><th className="text-end">{preview.totalRecords.toLocaleString()}</th></tr></tfoot>
