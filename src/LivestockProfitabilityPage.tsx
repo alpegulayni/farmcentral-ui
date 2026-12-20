@@ -82,7 +82,7 @@ export default function LivestockProfitabilityPage() {
   const selectedSales = recentSales.filter(sale => selectedSaleKeys.includes(sale.key));
   const selectedExpenses = generalExpenses.filter(expense => selectedExpenseIds.includes(expense.id));
   const selectedAnimalIds = [...new Set(selectedSales.flatMap(sale => sale.livestockIds))];
-  const selectedAnimalTypes = [...new Set(selectedAnimalIds.map(id => animalById.get(id)?.type).filter((type): type is string => !!type))];
+  const selectedAnimalTypes = [...new Set(selectedAnimalIds.map(id => animalById.get(id)?.type).filter((type): type is NonNullable<typeof type> => type !== undefined))];
   const compatibleExpenses = generalExpenses.filter(expense => expense.remainingAmount > 0 && (selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType)));
   const canAllocate = selectedSales.length > 0 && selectedExpenses.length > 0 && selectedAnimalIds.length > 0 && selectedExpenses.every(expense => expense.remainingAmount > 0 && (selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType))) && !savingAllocation;
   const toggle = (id: string) => setExpanded(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
