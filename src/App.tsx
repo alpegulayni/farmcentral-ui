@@ -118,7 +118,7 @@ function LivestockForm({ onClose, initialAnimal }: { onClose: () => void; initia
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [tagBase, setTagBase] = useState('');
   const [duplicateTag, setDuplicateTag] = useState(false);
-  const [form, setForm] = useState<CreateLivestockRequest>(() => initialAnimal ? { tagNumber: '', name: initialAnimal.name, type: initialAnimal.type, gender: initialAnimal.gender, status: 'Active', breed: initialAnimal.breed, currentWeight: initialAnimal.currentWeight, birthDate: initialAnimal.birthDate, dateAcquired: initialAnimal.dateAcquired, acquisitionCost: initialAnimal.acquisitionCost, notes: initialAnimal.notes } : { tagNumber: '', name: '', type: 'Cow', gender: 'Unknown', status: 'Active' });
+  const [form, setForm] = useState<CreateLivestockRequest>(() => initialAnimal ? { tagNumber: '', name: initialAnimal.name, type: initialAnimal.type, gender: initialAnimal.gender, status: 'Active', breed: initialAnimal.breed ?? undefined, currentWeight: initialAnimal.currentWeight ?? undefined, birthDate: initialAnimal.birthDate, dateAcquired: initialAnimal.dateAcquired, acquisitionCost: initialAnimal.acquisitionCost, notes: initialAnimal.notes } : { tagNumber: '', name: '', type: 'Cow', gender: 'Unknown', status: 'Active' });
   const tagTypeCodes: Record<CreateLivestockRequest['type'], string> = { Cow: 'COW', Duck: 'DUC', Pig: 'PIG', Chicken: 'CHI', Goat: 'GOA' };
   const tagPrefix = tagTypeCodes[form.type];
   const generatedTag = tagBase.trim() ? `${tagPrefix}-${tagBase.trim()}` : '';
