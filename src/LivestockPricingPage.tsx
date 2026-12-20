@@ -84,11 +84,11 @@ export default function LivestockPricingPage() {
     <section className="content-card pricing-table-card">
       <div className="card-heading"><div><h2>Individual livestock</h2><p>Actual cost breakdown by animal</p></div><span className="pricing-count">{rows.length} animals</span></div>
       {error && <div className="alert alert-warning m-3">Could not load pricing data. Confirm the backend PR is deployed and try again.</div>}
-      {isFetching ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Updating the livestock table and suggested selling amounts with the selected costs...</div> : isLoading ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
+      {isLoading && !data ? <div className="empty-state"><span className="spinner-border spinner-border-sm text-success" /> Loading pricing calculations...</div> :
         rows.length === 0 ? <div className="empty-state"><div className="empty-icon"><i className="bi bi-calculator" /></div><strong>No active livestock to evaluate</strong><span>Register livestock and record their purchase, consumption, and expense details.</span></div> :
         <div className="table-responsive"><table className="table pricing-table align-middle mb-0">
           <thead><tr><th>ANIMAL</th><th>TYPE</th><th className="text-end">WEIGHT</th><th className="text-end">ACQUISITION COST</th><th className="text-end">FEED COST</th><th className="text-end">TOTAL COST</th><th className="text-end">MARKET VALUE</th><th className="text-end">BREAK-EVEN / KG</th><th className="text-end">SUGGESTED / KG</th><th className="text-end">SUGGESTED SELLING AMOUNT</th><th>DETAILS</th></tr></thead>
-          <tbody>{rows.map(animal => <AnimalRows key={animal.livestockId} animal={animal} expanded={expandedAnimal === animal.livestockId} onToggle={() => setExpandedAnimal(expandedAnimal === animal.livestockId ? null : animal.livestockId)} />)}</tbody>
+          <tbody>{rows.map(animal => <AnimalRows key={animal.livestockId} animal={animal} isFetching={isFetching} expanded={expandedAnimal === animal.livestockId} onToggle={() => setExpandedAnimal(expandedAnimal === animal.livestockId ? null : animal.livestockId)} />)}</tbody>
         </table></div>}
     </section>
 
@@ -114,19 +114,19 @@ export default function LivestockPricingPage() {
   </div>;
 }
 
-function AnimalRows({ animal, expanded, onToggle }: { animal: AnimalPricingResult; expanded: boolean; onToggle: () => void }) {
+function AnimalRows({ animal, isFetching, expanded, onToggle }: { animal: AnimalPricingResult; isFetching: boolean; expanded: boolean; onToggle: () => void }) {
   return <>
     <tr>
       <td><div className="pricing-animal-name"><strong>{animal.name}</strong><small>{animal.tagNumber}{animal.breed ? ` · ${animal.breed}` : ''}</small></div></td>
       <td>{animal.type}</td>
       <td className="text-end">{number(animal.currentWeightKg)} kg</td>
-      <td className="text-end">{money(animal.acquisitionCost)}</td>
-      <td className="text-end">{money(animal.feedCost)}</td>
-      <td className="text-end fw-semibold">{money(animal.totalRaisingCost)}</td>
-      <td className="text-end">{money(animal.estimatedMarketValue)}</td>
-      <td className="text-end">{money(animal.breakEvenPricePerKg)}</td>
-      <td className="text-end pricing-suggested">{money(animal.suggestedPricePerKg)}</td>
-      <td className="text-end pricing-suggested">{money(animal.suggestedSellingAmount)}</td>
+      <td className="text-end">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.acquisitionCost)}</td>
+      <td className="text-end">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.feedCost)}</td>
+      <td className="text-end fw-semibold">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.totalRaisingCost)}</td>
+      <td className="text-end">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.estimatedMarketValue)}</td>
+      <td className="text-end">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.breakEvenPricePerKg)}</td>
+      <td className="text-end pricing-suggested">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.suggestedPricePerKg)}</td>
+      <td className="text-end pricing-suggested">{isFetching ? <span className="pricing-updating">Updating…</span> : money(animal.suggestedSellingAmount)}</td>
       <td><button className="btn btn-sm btn-outline-secondary pricing-detail-button" onClick={onToggle} aria-expanded={expanded}><i className={`bi bi-chevron-${expanded ? 'up' : 'down'} me-1`} />{expanded ? 'Hide' : 'View'}</button></td>
     </tr>
     {expanded && <tr className="pricing-breakdown-row"><td colSpan={11}>
