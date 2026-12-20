@@ -18,6 +18,7 @@ export default function LivestockProfitabilityPage() {
   const [allocationError, setAllocationError] = useState('');
   const [allocationActionMessage, setAllocationActionMessage] = useState('');
   const [allocationActionError, setAllocationActionError] = useState('');
+  const [pendingAllocationAction, setPendingAllocationAction] = useState<{ kind: 'single' | 'all'; expenseId: string; allocationId?: string; description: string } | null>(null);
   const [calculationSummary, setCalculationSummary] = useState<{ sales: number; animals: number; revenue: number; costs: number; profit: number; saleIds: string[] } | null>(null);
   const [calculationName, setCalculationName] = useState('');
   const [calculationDescription, setCalculationDescription] = useState('');
@@ -154,26 +155,32 @@ export default function LivestockProfitabilityPage() {
   const compatibleExpenses = generalExpenses.filter(expense => selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType));
   const canSaveSelection = selectedSales.length > 0 && selectedAnimalIds.length > 0 && !!calculationName.trim() && (selectedExpenses.length === 0 || selectedExpenses.every(expense => expense.remainingAmount > 0 && (selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType)))) && !savingAllocation && !savingCalculation;
   const toggle = (id: string) => setExpanded(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
-  const undoAllocation = async (expenseId: string, allocationId: string) => {
-    if (!window.confirm('Remove this allocation and return its amount to the expense balance?')) return;
+  const undoAllocation = (expenseId: string, allocationId: string, description: string) => {
     setAllocationActionMessage('');
     setAllocationActionError('');
-    try {
-      const result = await removeAllocation({ expenseId, allocationId }).unwrap();
-      setAllocationActionMessage('Allocation removed. ' + money(result.remainingAmount) + ' is now available for allocation again.');
-    } catch {
-      setAllocationActionError('Could not remove this allocation. Refresh the page and try again.');
-    }
+    setPendingAllocationAction({ kind: 'single', expenseId, allocationId, description });
   };
-  const undoAllAllocations = async (expenseId: string, description: string) => {
-    if (!window.confirm('Undo every allocation for "' + description + '"? The original expense will remain.')) return;
+  const undoAllAllocations = (expenseId: string, description: string) => {
+    setAllocationActionMessage('');
+    setAllocationActionError('');
+    setPendingAllocationAction({ kind: 'all', expenseId, description });
+  };
+  const confirmUndoAllocation = async () => {
+    if (!pendingAllocationAction) return;
+    const action = pendingAllocationAction;
+    setPendingAllocationAction(null);
     setAllocationActionMessage('');
     setAllocationActionError('');
     try {
-      const result = await removeAllAllocations(expenseId).unwrap();
-      setAllocationActionMessage(result.removedCount + ' allocation(s) removed. ' + money(result.remainingAmount) + ' is available again.');
+      if (action.kind === 'single' && action.allocationId) {
+        const result = await removeAllocation({ expenseId: action.expenseId, allocationId: action.allocationId }).unwrap();
+        setAllocationActionMessage('Allocation removed. ' + money(result.remainingAmount) + ' is now available for allocation again.');
+      } else {
+        const result = await removeAllAllocations(action.expenseId).unwrap();
+        setAllocationActionMessage(result.removedCount + ' allocation(s) removed. ' + money(result.remainingAmount) + ' is available again.');
+      }
     } catch {
-      setAllocationActionError('Could not undo all allocations for this expense. Refresh the page and try again.');
+      setAllocationActionError(action.kind === 'single' ? 'Could not remove this allocation. Refresh the page and try again.' : 'Could not undo all allocations for this expense. Refresh the page and try again.');
     }
   };
   const saveCalculationHistory = async (summary: { sales: number; animals: number; revenue: number; costs: number; profit: number; saleIds: string[] }) => {
@@ -396,7 +403,14 @@ export default function LivestockProfitabilityPage() {
                   <td><strong>{allocation.livestockName}</strong><small className="d-block text-muted">{allocation.tagNumber}</small></td><td>{allocation.livestockType}</td>
                   <td><strong>{allocation.description}</strong><small className="d-block text-muted">{money(allocation.expenseAmount)} original</small></td><td>{allocation.category}</td>
                   <td className="text-end fw-semibold">{money(allocation.allocatedAmount)}</td><td>{allocation.allocationMethod}{allocation.notes ? <small className="d-block text-muted">{allocation.notes}</small> : null}</td>
-                  <td><div className="d-flex flex-column gap-1"><button type="button" className="btn btn-sm btn-outline-danger" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllocation(allocation.generalLivestockExpenseId, allocation.id)}>Undo this</button>{allocationRows.findIndex(row => row.generalLivestockExpenseId === allocation.generalLivestockExpenseId) === allocationRows.findIndex(row => row.id === allocation.id) && <button type="button" className="btn btn-sm btn-outline-warning" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllAllocations(allocation.generalLivestockExpenseId, allocation.description)}>Undo all for expense</button>}</div></td>
+                  <td><div className="d-flex flex-column gap-1">
+                    <button type="button" className="btn btn-sm btn-outline-danger" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllocation(allocation.generalLivestockExpenseId, allocation.id, allocation.description)}>Undo this</button>
+                    {allocationRows.findIndex(row => row.generalLivestockExpenseId === allocation.generalLivestockExpenseId) === allocationRows.findIndex(row => row.id === allocation.id) && <button type="button" className="btn btn-sm btn-outline-warning" disabled={removingAllocation || removingAllAllocations} onClick={() => undoAllAllocations(allocation.generalLivestockExpenseId, allocation.description)}>Undo all for expense</button>}
+                    {pendingAllocationAction?.expenseId === allocation.generalLivestockExpenseId && (pendingAllocationAction.kind === 'all' || pendingAllocationAction.allocationId === allocation.id) && <div className="border rounded p-2 mt-1">
+                      <div className="small mb-2">{pendingAllocationAction.kind === 'all' ? 'Undo every allocation for this expense? The original expense will remain.' : 'Remove this allocation and return its amount to the expense balance?'}</div>
+                      <div className="d-flex gap-2"><button type="button" className="btn btn-sm btn-danger" disabled={removingAllocation || removingAllAllocations} onClick={confirmUndoAllocation}>Confirm</button><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPendingAllocationAction(null)}>Cancel</button></div>
+                    </div>}
+                  </div></td>
                 </tr>)}</tbody>
               </table></div>
             }
