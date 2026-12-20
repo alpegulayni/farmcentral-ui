@@ -392,10 +392,7 @@ export default function LivestockProfitabilityPage() {
               <button type="button" className="btn btn-sm btn-outline-primary me-1" onClick={() => { setViewCalculationId(viewCalculationId === item.id ? null : item.id); setEditingCalculationId(null); }}>{viewCalculationId === item.id ? 'Hide' : 'View details'}</button>
               <button type="button" className="btn btn-sm btn-outline-secondary me-1" onClick={() => beginEditCalculation(item)}>Edit</button>
               <button type="button" className="btn btn-sm btn-outline-danger" disabled={deletingCalculation} onClick={() => removeCalculationHistory(item.id, item.name)}>Delete</button>
-              {pendingDeleteCalculation?.id === item.id && <div className="mt-2 border rounded p-2" style={{ minWidth: 230, whiteSpace: 'normal' }}>
-                <div className="small mb-2">Delete saved calculation "{item.name}"? Original sales and expenses will not be affected.</div>
-                <div className="d-flex gap-2"><button type="button" className="btn btn-sm btn-danger" disabled={deletingCalculation} onClick={confirmDeleteCalculation}>{deletingCalculation ? 'Deleting...' : 'Confirm delete'}</button><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPendingDeleteCalculation(null)}>Cancel</button></div>
-              </div>}
+
             </td>
           </tr>)}</tbody>
         </table></div>
@@ -466,6 +463,27 @@ export default function LivestockProfitabilityPage() {
         {data?.unallocatedExpenses?.length ? <div className="table-responsive"><table className="table livestock-table align-middle mb-0"><thead><tr><th>TYPE</th><th>CATEGORY</th><th>DESCRIPTION</th><th className="text-end">UNALLOCATED</th></tr></thead><tbody>{data.unallocatedExpenses.map(x=><tr key={x.id}><td>{x.type}</td><td>{x.category}</td><td>{x.description}</td><td className="text-end">{money(x.amount)}</td></tr>)}</tbody></table></div>:<div className="empty-state py-3"><strong>No unallocated general expenses</strong><span>All matching general expenses are allocated.</span></div>}
       </section>
       <p className="small text-muted mt-3">Profit is calculated per sold animal as sale revenue less recorded costs up to its sale date. Unallocated general expenses are shown separately and are not deducted. Ensure each general expense is allocated only once. Figures depend on the completeness of your purchase, consumption, expense, and sale records.</p>
+    </>}
+    {pendingDeleteCalculation && <>
+      <div className="modal fade show d-block" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="deleteCalculationModalTitle" onMouseDown={event => { if (event.target === event.currentTarget && !deletingCalculation) setPendingDeleteCalculation(null); }}>
+        <div className="modal-dialog modal-dialog-centered" role="document">
+          <div className="modal-content">
+            <div className="modal-header">
+              <h5 className="modal-title" id="deleteCalculationModalTitle"><i className="bi bi-exclamation-triangle text-danger me-2" />Delete saved calculation?</h5>
+              <button type="button" className="btn-close" aria-label="Close" disabled={deletingCalculation} onClick={() => setPendingDeleteCalculation(null)} />
+            </div>
+            <div className="modal-body">
+              <p className="mb-2">Are you sure you want to delete <strong>{pendingDeleteCalculation.name}</strong>?</p>
+              <p className="text-muted small mb-0">This removes only the saved calculation snapshot. Original livestock sales and expenses will not be affected.</p>
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn btn-outline-secondary" disabled={deletingCalculation} onClick={() => setPendingDeleteCalculation(null)}>Cancel</button>
+              <button type="button" className="btn btn-danger" disabled={deletingCalculation} onClick={confirmDeleteCalculation}>{deletingCalculation ? <><span className="spinner-border spinner-border-sm me-2" />Deleting...</> : 'Delete calculation'}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="modal-backdrop fade show" />
     </>}
   </div>;
 }
