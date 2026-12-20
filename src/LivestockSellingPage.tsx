@@ -86,7 +86,7 @@ export default function LivestockSellingPage() {
     setSelectedIds(old => checked ? [...old, id] : old.filter(x => x !== id));
     if (checked) {
       const suggestion = pricingById.get(id)?.suggestedSellingAmount;
-      setActualPrices(old => ({ ...old, [id]: old[id] ?? (suggestion != null ? formatAmountInput(String(suggestion)) : '') }));
+      setActualPrices(old => ({ ...old, [id]: old[id] ?? (suggestion != null ? formatWholePesoInput(String(Math.round(suggestion))) : '') }));
     }
   };
   const selectAll = (checked: boolean) => {
@@ -94,7 +94,7 @@ export default function LivestockSellingPage() {
     setSelectedIds(old => checked ? [...new Set([...old, ...visibleIds])] : old.filter(id => !visibleIds.includes(id)));
     if (checked) setActualPrices(old => {
       const next = { ...old };
-      sortedAnimals.forEach(x => { const suggestion = pricingById.get(x.id)?.suggestedSellingAmount; if (next[x.id] == null && suggestion != null) next[x.id] = formatAmountInput(String(suggestion)); });
+      sortedAnimals.forEach(x => { const suggestion = pricingById.get(x.id)?.suggestedSellingAmount; if (next[x.id] == null && suggestion != null) next[x.id] = formatWholePesoInput(String(Math.round(suggestion))); });
       return next;
     });
   };
