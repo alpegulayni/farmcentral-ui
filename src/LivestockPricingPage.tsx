@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   useGetLivestockPricingQuery,
-  useGetFarmLivestockPricingSettingsQuery,
-  useSaveFarmLivestockPricingSettingsMutation,
+  useSaveProductionGroupMarginMutation,
   useGetProductionGroupsQuery,
   useGetProductionGroupPricingQuery,
   type AnimalPricingResult,
@@ -17,15 +16,7 @@ const date = (value?: string | null) => value ? new Date(value).toLocaleDateStri
 
 export default function LivestockPricingPage() {
   const [marginInput, setMarginInput] = useState('');
-  const { data: farmPricingSettings, isLoading: settingsLoading, isError: settingsError } = useGetFarmLivestockPricingSettingsQuery();
-  const [saveFarmPricingSettings, { isLoading: isSavingMargin }] = useSaveFarmLivestockPricingSettingsMutation();
-  const settingsLoaded = farmPricingSettings !== undefined || (!settingsLoading && settingsError);
-
-  useEffect(() => {
-    if (farmPricingSettings) {
-      setMarginInput(farmPricingSettings.targetProfitMargin == null ? '' : String(farmPricingSettings.targetProfitMargin));
-    }
-  }, [farmPricingSettings]);
+  const [saveGroupMargin, { isLoading: isSavingMargin }] = useSaveProductionGroupMarginMutation();
   const [selectedGroup, setSelectedGroup] = useState('');
   const [includeGeneralExpenses, setIncludeGeneralExpenses] = useState(false);
   const [includeProductionFeed, setIncludeProductionFeed] = useState(true);
@@ -33,15 +24,19 @@ export default function LivestockPricingPage() {
   const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
   const marginValid = margin === undefined || (Number.isFinite(margin) && margin >= 0 && margin < 100);
   const { currentData: data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery(
-    { targetProfitMargin: marginValid ? margin : undefined, includeGeneralExpenses, includeProductionFeed },
+    { includeGeneralExpenses, includeProductionFeed },
     { refetchOnMountOrArgChange: true },
   );
   const { data: groupData, refetch: refetchGroups } = useGetProductionGroupsQuery(undefined, { refetchOnMountOrArgChange: true });
   const groups = useMemo(() => (groupData ?? []).map(item => 'group' in item ? item.group : item) as ProductionGroup[], [groupData]);
   const groupQuery = useGetProductionGroupPricingQuery(
-    { groupId: selectedGroup, targetProfitMargin: margin, includeGeneralExpenses, includeProductionFeed },
-    { skip: !selectedGroup || !marginValid, refetchOnMountOrArgChange: true },
+    { groupId: selectedGroup, includeGeneralExpenses, includeProductionFeed },
+    { skip: !selectedGroup, refetchOnMountOrArgChange: true },
   );
+  useEffect(() => {
+    if (selectedGroup && groupQuery.data) setMarginInput(groupQuery.data.targetProfitMargin == null ? '' : String(groupQuery.data.targetProfitMargin));
+    else if (!selectedGroup) setMarginInput('');
+  }, [selectedGroup, groupQuery.data?.targetProfitMargin]);
   const selectedGroupHasSoldLivestock = Boolean(groupQuery.data?.animals.some(
     animal => animal.status?.toLowerCase() === 'sold',
   ));
@@ -62,13 +57,13 @@ export default function LivestockPricingPage() {
       <div className="pricing-margin-control">
         <label htmlFor="target-margin">Target profit margin (%)</label>
         <input id="target-margin" className="form-control" type="number" min="0" max="99.99" step="0.01"
-          placeholder="Enter your margin" value={marginInput} disabled={!settingsLoaded || settingsLoading || isGroupMarginReadOnly} onChange={e => setMarginInput(e.target.value)} onBlur={() => {
+          placeholder="Enter your margin" value={marginInput} disabled={!selectedGroup || groupQuery.isLoading || isGroupMarginReadOnly || isSavingMargin} onChange={e => setMarginInput(e.target.value)} onBlur={() => {
             if (isGroupMarginReadOnly) return;
             const value = marginInput.trim() === '' ? null : Number(marginInput);
             if (value === null || (Number.isFinite(value) && value >= 0 && value < 100))
-              void saveFarmPricingSettings({ targetProfitMargin: value });
+              if (selectedGroup) void saveGroupMargin({ groupId: selectedGroup, targetProfitMargin: value });
           }} />
-        <small>{isGroupMarginReadOnly && selectedGroupHasSoldLivestock ? 'Read-only: this production group contains sold livestock. Its pricing is retained for viewing and the target margin cannot be changed.' : isGroupMarginReadOnly ? 'Loading selected group pricing… margin editing is temporarily disabled.' : !settingsLoaded || settingsLoading ? 'Loading farm-wide saved margin…' : isSavingMargin ? 'Saving farm-wide margin…' : 'Saved for the entire farm. Margin is calculated as a percentage of selling revenue. Leave blank for break-even prices only.'}</small>
+        <small>{isGroupMarginReadOnly && selectedGroupHasSoldLivestock ? 'Read-only: this production group contains sold livestock. Its pricing is retained for viewing and the target margin cannot be changed.' : isGroupMarginReadOnly ? 'Loading selected group pricing… margin editing is temporarily disabled.' : !selectedGroup ? 'Select a production group to view or configure its margin.' : groupQuery.isLoading ? 'Loading this production group’s saved margin…' : isSavingMargin ? 'Saving production group margin…' : 'Saved for this production group only. Other groups keep their own margins. Leave blank for break-even prices only.'}</small>
       </div>
       {!marginValid && <div className="alert alert-danger mb-0">Enter a margin from 0% up to, but not including, 100%.</div>}
       <div className="pricing-cost-options" aria-label="Additional costs included in pricing">
@@ -90,8 +85,8 @@ export default function LivestockPricingPage() {
       <Kpi label="Animals evaluated" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : selectedGroup ? String(groupQuery.data?.memberCount ?? (groupQuery.isLoading ? '—' : '0')) : data?.totalAnimals.toLocaleString() ?? (isLoading ? '—' : '0')} icon="bi-clipboard2-pulse" />
       <Kpi label="Total raising cost" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : money(selectedGroup ? groupQuery.data?.totalRaisingCost : data?.totalRaisingCost)} icon="bi-wallet2" />
       <Kpi label="Estimated market value" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : money(selectedGroup ? groupQuery.data?.totalEstimatedMarketValue : data?.totalEstimatedMarketValue)} icon="bi-graph-up-arrow" />
-      <Kpi label="Suggested selling amount" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : margin === undefined ? 'Set a margin' : money(selectedGroup ? groupQuery.data?.suggestedSellingAmount : data?.totalSuggestedSellingAmount)} icon="bi-tag" />
-      <Kpi label="Expected profit" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : margin === undefined ? 'Set a margin' : money(selectedGroup ? groupQuery.data?.expectedProfit : data?.totalExpectedProfit)} icon="bi-cash-coin" />
+      <Kpi label="Suggested selling amount" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : (!selectedGroup || groupQuery.data?.targetProfitMargin == null) ? 'Set a group margin' : money(groupQuery.data?.suggestedSellingAmount)} icon="bi-tag" />
+      <Kpi label="Expected profit" value={groupQuery.isFetching || (!selectedGroup && isFetching) ? 'Updating…' : (!selectedGroup || groupQuery.data?.targetProfitMargin == null) ? 'Set a group margin' : money(groupQuery.data?.expectedProfit)} icon="bi-cash-coin" />
     </div>
 
     <section className="content-card pricing-table-card">
