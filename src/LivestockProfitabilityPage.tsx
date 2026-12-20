@@ -10,8 +10,10 @@ export default function LivestockProfitabilityPage() {
   const [groupId, setGroupId] = useState('');
   const [livestockType, setLivestockType] = useState('');
   const [expanded, setExpanded] = useState<string[]>([]);
-  const [selectedSaleKey, setSelectedSaleKey] = useState('');
-  const [selectedExpenseId, setSelectedExpenseId] = useState('');
+  const [selectedSaleKeys, setSelectedSaleKeys] = useState<string[]>([]);
+  const [selectedExpenseIds, setSelectedExpenseIds] = useState<string[]>([]);
+  const [salesDropdownOpen, setSalesDropdownOpen] = useState(false);
+  const [expensesDropdownOpen, setExpensesDropdownOpen] = useState(false);
   const [allocationMessage, setAllocationMessage] = useState('');
   const [allocationError, setAllocationError] = useState('');
   const params = useMemo(() => ({ from: from || undefined, to: to || undefined, groupId: groupId || undefined, livestockType: livestockType || undefined }), [from, to, groupId, livestockType]);
@@ -77,35 +79,36 @@ export default function LivestockProfitabilityPage() {
   }, [salesData, animalById]);
   const groups: ProductionGroup[] = groupsData.map(x => 'group' in x ? x.group : x);
   const rows = data?.sales ?? [];
-  const selectedSale = recentSales.find(sale => sale.key === selectedSaleKey);
-  const selectedExpense = generalExpenses.find(expense => expense.id === selectedExpenseId);
-  const canAllocate = !!selectedSale && !!selectedExpense && selectedSale.livestockIds.length > 0 && selectedExpense.remainingAmount > 0 && !savingAllocation;
+  const selectedSales = recentSales.filter(sale => selectedSaleKeys.includes(sale.key));
+  const selectedExpenses = generalExpenses.filter(expense => selectedExpenseIds.includes(expense.id));
+  const selectedAnimalIds = [...new Set(selectedSales.flatMap(sale => sale.livestockIds))];
+  const selectedAnimalTypes = [...new Set(selectedAnimalIds.map(id => animalById.get(id)?.type).filter((type): type is string => !!type))];
+  const compatibleExpenses = generalExpenses.filter(expense => expense.remainingAmount > 0 && (selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType)));
+  const canAllocate = selectedSales.length > 0 && selectedExpenses.length > 0 && selectedAnimalIds.length > 0 && selectedExpenses.every(expense => expense.remainingAmount > 0 && (selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType))) && !savingAllocation;
   const toggle = (id: string) => setExpanded(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
   const saveEqualAllocation = async () => {
-    if (!selectedSale || !selectedExpense) return;
+    if (!canAllocate) return;
     setAllocationMessage('');
     setAllocationError('');
-    const animalIds = [...new Set(selectedSale.livestockIds)];
-    const totalCents = Math.round(selectedExpense.remainingAmount * 100);
-    const baseCents = Math.floor(totalCents / animalIds.length);
-    const allocations = animalIds.map((livestockId, index) => ({
-      livestockId,
-      amount: (index === animalIds.length - 1 ? totalCents - baseCents * (animalIds.length - 1) : baseCents) / 100,
-      notes: `Equal allocation from bulk sale ${selectedSale.referenceNumber || selectedSale.transactionDate}`,
-    }));
     try {
-      await allocateExpense({ id: selectedExpense.id, body: { allocations, allocationMethod: 'Equal' } }).unwrap();
-      setAllocationMessage(`Allocated ${money(selectedExpense.remainingAmount)} equally across ${animalIds.length} animals. Expense status has been updated.`);
-      setSelectedSaleKey('');
-      setSelectedExpenseId('');
+      for (const expense of selectedExpenses) {
+        const totalCents = Math.round(expense.remainingAmount * 100);
+        const baseCents = Math.floor(totalCents / selectedAnimalIds.length);
+        const allocations = selectedAnimalIds.map((livestockId, index) => ({
+          livestockId,
+          amount: (index === selectedAnimalIds.length - 1 ? totalCents - baseCents * (selectedAnimalIds.length - 1) : baseCents) / 100,
+          notes: 'Equal allocation across selected bulk sales: ' + selectedSales.map(sale => sale.referenceNumber || sale.transactionDate).join(', '),
+        }));
+        await allocateExpense({ id: expense.id, body: { allocations, allocationMethod: 'Equal' } }).unwrap();
+      }
+      const totalAllocated = selectedExpenses.reduce((sum, expense) => sum + expense.remainingAmount, 0);
+      setAllocationMessage('Allocated ' + money(totalAllocated) + ' across ' + selectedAnimalIds.length + ' animals from ' + selectedSales.length + ' sales using ' + selectedExpenses.length + ' expenses. Expense statuses have been updated.');
+      setSelectedSaleKeys([]);
+      setSelectedExpenseIds([]);
+      setSalesDropdownOpen(false);
+      setExpensesDropdownOpen(false);
     } catch (error: unknown) {
-      const message = typeof error === 'object' && error !== null
-        ? ('data' in error
-          ? String((error as { data: unknown }).data)
-          : 'message' in error
-            ? String((error as { message: unknown }).message)
-            : 'Could not save the allocation.')
-        : 'Could not save the allocation.';
+      const message = typeof error === 'object' && error !== null ? ('data' in error ? String((error as { data: unknown }).data) : 'message' in error ? String((error as { message: unknown }).message) : 'Could not save all allocations. Earlier expense allocations may already have been saved; refresh before retrying.') : 'Could not save all allocations. Earlier expense allocations may already have been saved; refresh before retrying.';
       setAllocationError(message);
     }
   };
@@ -145,43 +148,39 @@ export default function LivestockProfitabilityPage() {
       {allocationError && <div className="alert alert-danger mx-3">{String(allocationError)}</div>}
       <div className="row g-3 p-3">
         <div className="col-12 col-lg-5">
-          <label className="form-label d-block">Recent livestock sale</label>
-          <div className="border rounded p-2" style={{ maxHeight: 260, overflowY: 'auto' }}>
-            {recentSales.length === 0 ? <small className="text-muted">No recent sales available.</small> : recentSales.map(sale => (
-              <label key={sale.key} className="form-check d-flex align-items-start gap-2 py-2 border-bottom">
-                <input className="form-check-input mt-1" type="checkbox" checked={selectedSaleKey === sale.key} onChange={() => setSelectedSaleKey(current => current === sale.key ? '' : sale.key)} />
-                <span className="form-check-label">
-                  <strong>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')} · {sale.animalCount} animals</strong>
-                  <small className="d-block text-muted">{sale.partyName || 'No buyer'} · {money(sale.totalAmount)}</small>
-                  <small className="d-block text-muted">{sale.group}</small>
-                </span>
-              </label>
-            ))}
-          </div>
-          {selectedSale && <small className="text-muted d-block mt-1">{new Set(selectedSale.livestockIds).size} unique animals selected.</small>}
-        </div>
-        <div className="col-12 col-lg-5">
-          <label className="form-label d-block">General livestock expense</label>
-          <div className="border rounded p-2" style={{ maxHeight: 260, overflowY: 'auto' }}>
-            {generalExpenses.filter(expense => expense.remainingAmount > 0).length === 0
-              ? <small className="text-muted">No expenses with a remaining balance.</small>
-              : generalExpenses.filter(expense => expense.remainingAmount > 0).map(expense => (
-                <label key={expense.id} className="form-check d-flex align-items-start gap-2 py-2 border-bottom">
-                  <input className="form-check-input mt-1" type="checkbox" checked={selectedExpenseId === expense.id} onChange={() => setSelectedExpenseId(current => current === expense.id ? '' : expense.id)} />
-                  <span className="form-check-label">
-                    <strong>{expense.description}</strong>
-                    <small className="d-block text-muted">{expense.livestockType} · Remaining {money(expense.remainingAmount)}</small>
-                    <small className="d-block text-muted">{expense.status}</small>
-                  </span>
+          <label className="form-label d-block">Recent livestock sales</label>
+          <div className="dropdown position-relative">
+            <button type="button" className="form-select text-start d-flex justify-content-between align-items-center" onClick={() => setSalesDropdownOpen(open => !open)}><span>{selectedSales.length ? selectedSales.length + ' sale(s) selected' : 'Select sales'}</span><span className="text-muted">▾</span></button>
+            {salesDropdownOpen && <div className="dropdown-menu show w-100 p-2 shadow" style={{ maxHeight: 280, overflowY: 'auto' }}>
+              {recentSales.length === 0 ? <small className="text-muted">No recent sales available.</small> : recentSales.map(sale => (
+                <label key={sale.key} className="dropdown-item-text d-flex align-items-start gap-2 py-2 border-bottom" style={{ cursor: 'pointer', whiteSpace: 'normal' }}>
+                  <input className="form-check-input mt-1" type="checkbox" checked={selectedSaleKeys.includes(sale.key)} onChange={() => setSelectedSaleKeys(current => current.includes(sale.key) ? current.filter(key => key !== sale.key) : [...current, sale.key])} />
+                  <span><strong>{new Date(sale.transactionDate + 'T00:00:00').toLocaleDateString('en-PH')} · {sale.animalCount} animals</strong><small className="d-block text-muted">{sale.partyName || 'No buyer'} · {money(sale.totalAmount)}</small><small className="d-block text-muted">{sale.group}</small></span>
                 </label>
               ))}
+            </div>}
           </div>
-          {selectedExpense && <small className="text-muted d-block mt-1">{money(selectedExpense.remainingAmount)} remaining · {selectedExpense.livestockType}</small>}
+          {selectedSales.length > 0 && <small className="text-muted d-block mt-1">{selectedSales.length} sales · {selectedAnimalIds.length} unique animals selected.</small>}
+        </div>
+        <div className="col-12 col-lg-5">
+          <label className="form-label d-block">General livestock expenses</label>
+          <div className="dropdown position-relative">
+            <button type="button" className="form-select text-start d-flex justify-content-between align-items-center" onClick={() => setExpensesDropdownOpen(open => !open)}><span>{selectedExpenses.length ? selectedExpenses.length + ' expense(s) selected' : 'Select expenses'}</span><span className="text-muted">▾</span></button>
+            {expensesDropdownOpen && <div className="dropdown-menu show w-100 p-2 shadow" style={{ maxHeight: 280, overflowY: 'auto' }}>
+              {compatibleExpenses.length === 0 ? <small className="text-muted">No compatible expenses with a remaining balance.</small> : compatibleExpenses.map(expense => (
+                <label key={expense.id} className="dropdown-item-text d-flex align-items-start gap-2 py-2 border-bottom" style={{ cursor: 'pointer', whiteSpace: 'normal' }}>
+                  <input className="form-check-input mt-1" type="checkbox" checked={selectedExpenseIds.includes(expense.id)} onChange={() => setSelectedExpenseIds(current => current.includes(expense.id) ? current.filter(id => id !== expense.id) : [...current, expense.id])} />
+                  <span><strong>{expense.description}</strong><small className="d-block text-muted">{expense.livestockType} · Remaining {money(expense.remainingAmount)}</small><small className="d-block text-muted">{expense.status}</small></span>
+                </label>
+              ))}
+            </div>}
+          </div>
+          {selectedExpenses.length > 0 && <small className="text-muted d-block mt-1">{selectedExpenses.length} expenses · Combined remaining {money(selectedExpenses.reduce((sum, expense) => sum + expense.remainingAmount, 0))}.</small>}
           {loadingExpenses && <small className="text-muted">Loading expenses...</small>}
         </div>
         <div className="col-12 col-lg-2 d-flex align-items-end"><button className="btn btn-primary w-100" disabled={!canAllocate} onClick={saveEqualAllocation}>{savingAllocation ? 'Saving...' : 'Save Allocation'}</button></div>
       </div>
-      {selectedSale && selectedExpense && <div className="px-3 pb-3 small text-muted">Estimated allocation per animal: {money(Math.floor(selectedExpense.remainingAmount * 100 / new Set(selectedSale.livestockIds).size) / 100)}. Any rounding remainder is assigned to the last animal so the full balance is accounted for.</div>}
+      {selectedSales.length > 0 && selectedExpenses.length > 0 && <div className="px-3 pb-3 small text-muted">Each selected expense balance is divided equally across the {selectedAnimalIds.length} unique animals in the selected sales. Any rounding remainder is assigned to the final animal for each expense.</div>}
     </section>
     <section className="content-card mb-3">
       <div className="card-heading"><div><h2>General livestock expense allocations</h2><p>Saved allocations retrieved from the General Livestock Expenses ledger.</p></div><strong>{money(allocationRows.reduce((total, row) => total + row.allocatedAmount, 0))}</strong></div>
