@@ -357,6 +357,10 @@ export const farmCentralApi = createApi({
       query: id => ({ url: '/api/v1/livestock-income-calculations/' + id, method: 'DELETE' }),
       invalidatesTags: ['LivestockIncomeCalculation'],
     }),
+    updateLivestockIncomeCalculation: builder.mutation<{ id:string }, { id:string; body:CreateLivestockIncomeCalculationRequest }>({
+      query: ({ id, body }) => ({ url: '/api/v1/livestock-income-calculations/' + id, method: 'PUT', body }),
+      invalidatesTags: ['LivestockIncomeCalculation'],
+    }),
     getLivestockProfitability: builder.query<LivestockProfitabilityReport, { from?: string; to?: string; groupId?: string; livestockType?: string } | void>({
       query: (params) => ({ url: '/api/v1/livestock-profitability', params: params || undefined }),
       providesTags: ['Livestock', 'Production', 'Feed'],
