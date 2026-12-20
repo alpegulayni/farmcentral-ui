@@ -340,8 +340,8 @@ export const farmCentralApi = createApi({
       query: params => ({ url: '/api/v1/livestock-pricing/animals', params }),
       providesTags: ['Livestock', 'Feed', 'Production'],
     }),
-    getProductionGroupPricing: builder.query<ProductionGroupPricing, { groupId: string; includeGeneralExpenses?: boolean; includeProductionFeed?: boolean }>({
-      query: ({ groupId, ...params }) => ({ url: `/api/v1/livestock-pricing/groups/${groupId}`, params }),
+    getProductionGroupPricing: builder.query<ProductionGroupPricing, string>({
+      query: groupId => `/api/v1/livestock-pricing/groups/${groupId}`,
       providesTags: ['Production', 'Feed', 'Livestock'],
     }),
     saveProductionGroupMargin: builder.mutation<{ groupId: string; targetProfitMargin: number | null }, { groupId: string; targetProfitMargin: number | null }>({
