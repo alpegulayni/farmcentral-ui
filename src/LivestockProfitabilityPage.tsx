@@ -114,7 +114,7 @@ export default function LivestockProfitabilityPage() {
   const selectedAnimalIds = [...new Set(selectedSales.flatMap(sale => sale.livestockIds))];
   const selectedAnimalTypes = [...new Set(selectedAnimalIds.map(id => animalById.get(id)?.type).filter((type): type is NonNullable<typeof type> => type !== undefined))];
   const compatibleExpenses = generalExpenses.filter(expense => selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType));
-  const canSaveSelection = selectedSales.length > 0 && selectedAnimalIds.length > 0 && (selectedExpenses.length === 0 || selectedExpenses.every(expense => expense.remainingAmount > 0 && (selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType)))) && !savingAllocation;
+  const canSaveSelection = selectedSales.length > 0 && selectedAnimalIds.length > 0 && !!calculationName.trim() && (selectedExpenses.length === 0 || selectedExpenses.every(expense => expense.remainingAmount > 0 && (selectedAnimalTypes.length === 0 || (selectedAnimalTypes.length === 1 && selectedAnimalTypes[0] === expense.livestockType)))) && !savingAllocation && !savingCalculation;
   const toggle = (id: string) => setExpanded(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
   const undoAllocation = async (expenseId: string, allocationId: string) => {
     if (!window.confirm('Remove this allocation and return its amount to the expense balance?')) return;
@@ -138,14 +138,32 @@ export default function LivestockProfitabilityPage() {
       setAllocationActionError('Could not undo all allocations for this expense. Refresh the page and try again.');
     }
   };
-  const saveCalculationHistory = async () => {
-    if (!calculationSummary || !calculationName.trim()) return;
-    setHistoryMessage(''); setHistoryError('');
+  const saveCalculationHistory = async (summary: { sales: number; animals: number; revenue: number; costs: number; profit: number; saleIds: string[] }) => {
+    if (!calculationName.trim()) {
+      setHistoryError('Enter a calculation name before saving.');
+      return false;
+    }
+    setHistoryMessage('');
+    setHistoryError('');
     try {
-      await createCalculation({ name: calculationName.trim(), description: calculationDescription.trim() || undefined, salesCount: calculationSummary.sales, animalCount: calculationSummary.animals, revenue: calculationSummary.revenue, costs: calculationSummary.costs, selectedSaleIds: calculationSummary.saleIds }).unwrap();
-      setHistoryMessage('Calculation saved to history.'); setCalculationName(''); setCalculationDescription('');
+      await createCalculation({
+        name: calculationName.trim(),
+        description: calculationDescription.trim() || undefined,
+        salesCount: summary.sales,
+        animalCount: summary.animals,
+        revenue: summary.revenue,
+        costs: summary.costs,
+        selectedSaleIds: summary.saleIds,
+      }).unwrap();
+      setHistoryMessage('Calculation saved successfully.');
+      setCalculationName('');
+      setCalculationDescription('');
       await refetchCalculationHistory();
-    } catch { setHistoryError('Could not save this calculation. Please try again.'); }
+      return true;
+    } catch {
+      setHistoryError('The calculation was completed, but it could not be saved to history. Please retry saving it.');
+      return false;
+    }
   };
   const removeCalculationHistory = async (id: string, name: string) => {
     if (!window.confirm('Delete saved calculation "' + name + '"? Original sales and expenses will not be affected.')) return;
@@ -165,8 +183,10 @@ export default function LivestockProfitabilityPage() {
         return;
       }
       const summary = selectedRows.reduce((totals, row) => ({ revenue: totals.revenue + row.revenue, costs: totals.costs + row.totalCost, profit: totals.profit + row.profit }), { revenue: 0, costs: 0, profit: 0 });
-      setCalculationSummary({ sales: selectedSales.length, animals: selectedRows.length, saleIds: [...new Set(selectedSales.flatMap(sale => sale.saleIds))], ...summary });
-      setAllocationMessage('Sales selection calculated without creating any general expense allocations. Profit includes recorded costs for the selected animals.');
+      const calculatedSummary = { sales: selectedSales.length, animals: selectedRows.length, saleIds: [...new Set(selectedSales.flatMap(sale => sale.saleIds))], ...summary };
+      setCalculationSummary(calculatedSummary);
+      await saveCalculationHistory(calculatedSummary);
+      setAllocationMessage('Sales-only actual income calculation has been saved. No general expense allocations were created.');
       setSalesDropdownOpen(false);
       setExpensesDropdownOpen(false);
       return;
@@ -190,8 +210,10 @@ export default function LivestockProfitabilityPage() {
         return;
       }
       const summary = selectedRows.reduce((totals, row) => ({ revenue: totals.revenue + row.revenue, costs: totals.costs + row.totalCost, profit: totals.profit + row.profit }), { revenue: 0, costs: 0, profit: 0 });
-      setCalculationSummary({ sales: selectedSales.length, animals: selectedRows.length, saleIds: [...new Set(selectedSales.flatMap(sale => sale.saleIds))], ...summary });
-      setAllocationMessage('Allocated ' + money(totalAllocated) + ' across ' + selectedAnimalIds.length + ' animals from ' + selectedSales.length + ' sales. The profitability summary has been refreshed with the new allocations.');
+      const calculatedSummary = { sales: selectedSales.length, animals: selectedRows.length, saleIds: [...new Set(selectedSales.flatMap(sale => sale.saleIds))], ...summary };
+      setCalculationSummary(calculatedSummary);
+      await saveCalculationHistory(calculatedSummary);
+      setAllocationMessage('Allocated ' + money(totalAllocated) + ' across ' + selectedAnimalIds.length + ' animals from ' + selectedSales.length + ' sales. The calculation has been saved and profitability summary refreshed.');
       setSalesDropdownOpen(false);
       setExpensesDropdownOpen(false);
     } catch (error: unknown) {
@@ -287,10 +309,10 @@ export default function LivestockProfitabilityPage() {
           <label className="form-label d-block">Description</label>
           <input className="form-control" maxLength={500} value={calculationDescription} onChange={e => setCalculationDescription(e.target.value)} placeholder="Optional notes" />
         </div>
-        <div className="col-12 col-lg-2 d-flex align-items-end"><button className="btn btn-primary w-100" disabled={!canSaveSelection} onClick={saveEqualAllocation}>{savingAllocation ? 'Saving...' : selectedExpenses.length ? 'Save & Calculate' : 'Calculate Actual Income'}</button></div>
+        <div className="col-12 col-lg-2 d-flex align-items-end"><button className="btn btn-primary w-100" disabled={!canSaveSelection} onClick={saveEqualAllocation}>{savingAllocation || savingCalculation ? 'Saving calculation...' : selectedExpenses.length ? 'Save & Calculate' : 'Calculate & Save Income'}</button></div>
       </div>
       {selectedSales.length > 0 && selectedExpenses.length > 0 && <div className="px-3 pb-3 small text-muted">Each selected expense balance is divided equally across the {selectedAnimalIds.length} unique animals in the selected sales. Any rounding remainder is assigned to the final animal for each expense.</div>}
-      {calculationSummary && <div className="px-3 pb-3 d-flex justify-content-end"><button type="button" className="btn btn-success" disabled={!calculationName.trim() || savingCalculation} onClick={saveCalculationHistory}>{savingCalculation ? 'Saving...' : 'Save calculation'}</button></div>}
+
       {calculationSummary && <div className="profitability-calculation-summary mx-3 mb-3"><div><small>Selected sales</small><strong>{calculationSummary.sales}</strong></div><div><small>Animals included</small><strong>{calculationSummary.animals}</strong></div><div><small>Sales revenue</small><strong>{money(calculationSummary.revenue)}</strong></div><div><small>Recorded costs</small><strong>{money(calculationSummary.costs)}</strong></div><div className="profit"><small>Actual income</small><strong>{money(calculationSummary.profit)}</strong></div></div>}
     </section>
     <section className="content-card mb-3">
