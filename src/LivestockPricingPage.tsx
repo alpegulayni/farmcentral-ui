@@ -22,7 +22,7 @@ export default function LivestockPricingPage() {
   const [includeProductionFeed, setIncludeProductionFeed] = useState(true);
   const [expandedAnimal, setExpandedAnimal] = useState<string | null>(null);
   const margin = marginInput.trim() === '' ? undefined : Number(marginInput);
-  const marginValid = margin === undefined || (Number.isFinite(margin) && margin >= 0 && margin < 100);
+  const marginValid = margin === undefined || (Number.isInteger(margin) && margin >= 0 && margin < 100);
   const { currentData: data, isLoading, isFetching, error, refetch } = useGetLivestockPricingQuery(
     { includeGeneralExpenses, includeProductionFeed },
     { refetchOnMountOrArgChange: true },
@@ -34,7 +34,7 @@ export default function LivestockPricingPage() {
     { skip: !selectedGroup, refetchOnMountOrArgChange: true },
   );
   useEffect(() => {
-    if (selectedGroup && groupQuery.data) setMarginInput(groupQuery.data.targetProfitMargin == null ? '' : String(groupQuery.data.targetProfitMargin));
+    if (selectedGroup && groupQuery.data) setMarginInput(groupQuery.data.targetProfitMargin == null ? '' : String(Math.round(groupQuery.data.targetProfitMargin)));
     else if (!selectedGroup) setMarginInput('');
   }, [selectedGroup, groupQuery.data?.targetProfitMargin]);
   const selectedGroupHasSoldLivestock = Boolean(groupQuery.data?.animals.some(
@@ -56,16 +56,16 @@ export default function LivestockPricingPage() {
     <section className="content-card pricing-controls">
       <div className="pricing-margin-control">
         <label htmlFor="target-margin">Target profit margin (%)</label>
-        <input id="target-margin" className="form-control" type="number" min="0" max="99.99" step="0.01"
+        <input id="target-margin" className="form-control" type="number" min="0" max="99" step="1" inputMode="numeric"
           placeholder="Enter your margin" value={marginInput} disabled={!selectedGroup || groupQuery.isLoading || isSavingMargin} readOnly={isGroupMarginReadOnly && selectedGroupHasSoldLivestock} aria-readonly={isGroupMarginReadOnly && selectedGroupHasSoldLivestock} className={`form-control${isGroupMarginReadOnly && selectedGroupHasSoldLivestock ? ' pricing-margin-readonly' : ''}`} style={isGroupMarginReadOnly && selectedGroupHasSoldLivestock ? { backgroundColor: '#26364a', color: '#f8fafc', borderColor: '#52657b', opacity: 1, cursor: 'default', fontWeight: 600 } : undefined} onChange={e => setMarginInput(e.target.value)} onBlur={() => {
             if (isGroupMarginReadOnly) return;
             const value = marginInput.trim() === '' ? null : Number(marginInput);
-            if (value === null || (Number.isFinite(value) && value >= 0 && value < 100))
+            if (value === null || (Number.isInteger(value) && value >= 0 && value < 100))
               if (selectedGroup) void saveGroupMargin({ groupId: selectedGroup, targetProfitMargin: value });
           }} />
         <small>{isGroupMarginReadOnly && selectedGroupHasSoldLivestock ? 'Read-only: this production group contains sold livestock. Its pricing is retained for viewing and the target margin cannot be changed.' : isGroupMarginReadOnly ? 'Loading selected group pricing… margin editing is temporarily disabled.' : !selectedGroup ? 'Select a production group to view or configure its margin.' : groupQuery.isLoading ? 'Loading this production group’s saved margin…' : isSavingMargin ? 'Saving production group margin…' : 'Saved for this production group only. Other groups keep their own margins. Leave blank for break-even prices only.'}</small>
       </div>
-      {!marginValid && <div className="alert alert-danger mb-0">Enter a margin from 0% up to, but not including, 100%.</div>}
+      {!marginValid && <div className="alert alert-danger mb-0">Enter a whole-number margin from 0% to 99%.</div>}
       <div className="pricing-cost-options" aria-label="Additional costs included in pricing">
         <label className="pricing-cost-option">
           <input type="checkbox" checked={includeGeneralExpenses} onChange={e => setIncludeGeneralExpenses(e.target.checked)} />
